@@ -26,11 +26,13 @@ Run the same priority questions through each mode.
 
 | Variant | Expected sources found | Forbidden sources found | Median retrieval latency | Notes |
 | --- | --- | --- | --- | --- |
-| Lexical baseline | 14/15 across all 12 cases | 0 | Not measured | Ranks by word overlap, ties broken by date; ignores `status`; never abstains. See Baseline Results. |
+| Lexical baseline | 14/15 across all 12 cases | 0 | 0.1 ms | Ranks by word overlap, ties broken by date; ignores `status`; never abstains (4 results even for "weather on Mars"); archived refund policy returned for EVAL-001. See Baseline Results. |
+| Semantic (retrieval only) | 8/15 | 0 | 6.2 ms | MiniLM + Qdrant, score threshold 0.3, archived excluded. Mars returns nothing; paraphrased refund question finds the current policy first. Atlas questions (EVAL-002, EVAL-012) push GitHub issues below the top 4. |
+| Hybrid (retrieval only) | 10/15 | 0 | 5.7 ms | RRF of lexical (score ≥ 0.5) and semantic (score ≥ 0.3). Keeps exact codes such as CASE-481 and paraphrase matching; Mars returns nothing; no archived or forbidden records. Limit 8 instead of 4: 11/15, but 41 instead of 25 unexpected records shown, and the same cases are still missing. |
 | Semantic with agent | | | | |
 | Hybrid with agent | | | | |
 
-**Selected default and reason:**
+**Selected default and reason:** Hybrid with limit 4. It is the best mode for the product's priority questions (Maya: EVAL-001, EVAL-003, abstention on Mars) without weakening permissions. Lexical scores higher on raw recall only because it never abstains and also returns the archived policy. The remaining misses need tools or the agent: EVAL-004 → `get_support_case`, EVAL-002/012 → `search_work_items`, EVAL-009 → conversation history in the agent.
 
 ## Scenario Results
 

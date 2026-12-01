@@ -1,5 +1,9 @@
 """FastAPI boundary for the internal assistant application layer."""
 
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, Field
 
@@ -60,4 +64,7 @@ def ask(request: AskRequest) -> Answer:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Unknown employee profile.",
         )
-    return answer_with_baseline(request.question, employee)
+    load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+    return answer_with_baseline(
+        request.question, employee, live_repository=os.getenv("GITHUB_REPOSITORY")
+    )

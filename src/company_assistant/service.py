@@ -3,7 +3,7 @@
 from pathlib import Path
 from textwrap import shorten
 
-from company_assistant.connectors import load_all_documents
+from company_assistant.connectors import load_all_documents, load_live_github
 from company_assistant.models import Answer, Citation, EmployeeContext
 from company_assistant.retrieval import lexical_search
 
@@ -19,6 +19,7 @@ def answer_with_baseline(
     question: str,
     employee: EmployeeContext,
     data_root: Path = Path("data/raw"),
+    live_repository: str | None = None,
 ) -> Answer:
     """Return extractive evidence from the deterministic starter retriever.
 
@@ -26,13 +27,14 @@ def answer_with_baseline(
     tool-using agent. Keeping it runnable provides a comparison point.
     """
 
-    documents = load_all_documents(data_root)
+    live_documents, live_note = load_live_github(live_repository)
+    documents = [*load_all_documents(data_root), *live_documents]
     results = lexical_search(question, documents, employee)
     if not results:
         return Answer(
             status="insufficient_evidence",
             text="I could not find permitted evidence for this question.",
-            trace=["Loaded local exports", "Applied role filter", "Ran lexical search"],
+            trace=["Loaded local exports", live_note, "Applied role filter", "Ran lexical search"],
         )
 
     evidence_lines = [
@@ -55,6 +57,7 @@ def answer_with_baseline(
         citations=citations,
         trace=[
             "Loaded local exports",
+            live_note,
             f"Applied role filter for {employee.role}",
             f"Returned {len(results)} lexical results",
             "No language model or agent was used",

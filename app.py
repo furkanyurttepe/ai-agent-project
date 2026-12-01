@@ -1,6 +1,10 @@
 """Minimal supplied interface for the Northstar internal assistant project."""
 
+import os
+from pathlib import Path
+
 import streamlit as st
+from dotenv import load_dotenv
 
 from company_assistant.api import EMPLOYEES
 from company_assistant.models import Answer
@@ -66,7 +70,10 @@ if question := st.chat_input("Ask about projects, customers, policies, or work i
     with st.chat_message("user"):
         st.markdown(question)
 
-    answer = answer_with_baseline(question, EMPLOYEES[employee_id])
+    load_dotenv(Path(__file__).resolve().parent / ".env")
+    answer = answer_with_baseline(
+        question, EMPLOYEES[employee_id], live_repository=os.getenv("GITHUB_REPOSITORY")
+    )
     with st.chat_message("assistant"):
         render_answer(answer)
     st.session_state.messages.append(

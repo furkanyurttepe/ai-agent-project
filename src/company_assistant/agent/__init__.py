@@ -9,6 +9,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.errors import GraphRecursionError
 
+from company_assistant.actions import ActionStore
 from company_assistant.database import DATABASE_PATH
 from company_assistant.index import SemanticIndex
 from company_assistant.llm import create_chat_model, response_text
@@ -78,12 +79,13 @@ def answer_with_agent(
     index: SemanticIndex,
     history: Sequence[dict[str, str]] = (),
     model: BaseChatModel | None = None,
+    actions: ActionStore | None = None,
 ) -> Answer:
     """Run the agent once; cited sources must come from this run's tool results."""
 
     agent = create_agent(
         model or create_chat_model(),
-        build_tools(employee, documents, index),
+        build_tools(employee, documents, index, actions=actions),
         system_prompt=SYSTEM_PROMPT.format(name=employee.display_name, role=employee.role),
     )
     trace = [f"Agent for {employee.role} with tools; limit {MAX_TOOL_CALLS} tool calls"]
@@ -119,7 +121,12 @@ def answer_with_agent(
         sources = []
     returned = _returned_ids(messages)
     unverified = [s for s in sources if s not in returned]
-    if status not in STATUSES or unverified or (status == "answered" and not sources):
+    tool_text = " ".join(str(m.content) for m in messages if isinstance(m, ToolMessage))
+    proposal_ids = re.findall(r'"proposal_id": "(ACT-\w+)"', tool_text)
+    proposal = actions.proposals.get(proposal_ids[-1]) if actions and proposal_ids else None
+    if proposal:
+        trace.append(f"Action proposed: {proposal.proposal_id} (pending approval, not executed)")
+    if status not in STATUSES or unverified or (status == "answered" and not sources and not proposal):
         reason = (
             f"cited sources not returned by tools: {unverified}" if unverified
             else "answered without any source" if status == "answered"
@@ -134,6 +141,7 @@ def answer_with_agent(
         status=status,
         retrieval_mode="hybrid",
         text=body or DEFAULT_TEXT.get(status, ""),
+        action_proposal=proposal,
         citations=[_citation(s, by_id) for s in sources],
         trace=[*trace, f"Evidence validation passed for {len(sources)} sources"],
     )

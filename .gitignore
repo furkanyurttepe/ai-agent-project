@@ -43,5 +43,5 @@ Thumbs.db
 .agents/skills/developing-with-streamlit
 .claude/skills/developing-with-streamlit
 
-# Local semantic index (rebuilt from sources)
-data/index/
+# Local approval audit log and simulated outbox
+data/actions/

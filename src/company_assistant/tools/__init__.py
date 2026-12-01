@@ -7,6 +7,7 @@ from typing import Literal
 
 from langchain_core.tools import BaseTool, tool
 
+from company_assistant.actions import ActionStore
 from company_assistant.database import DATABASE_PATH
 from company_assistant.database import get_support_case as lookup_support_case
 from company_assistant.index import SemanticIndex, hybrid_search
@@ -37,6 +38,7 @@ def build_tools(
     documents: list[CompanyDocument],
     index: SemanticIndex,
     database_path: Path = DATABASE_PATH,
+    actions: ActionStore | None = None,
 ) -> list[BaseTool]:
     """Create the tool set for one employee; identity is fixed here, not by the model."""
 
@@ -88,4 +90,23 @@ def build_tools(
             return {"error": "not_found", "detail": f"No support case {case_id}."}
         return {key: str(value) for key, value in case.items()}
 
-    return [search_company_knowledge, search_work_items, get_support_case]
+    tools: list[BaseTool] = [search_company_knowledge, search_work_items, get_support_case]
+    if actions is None:
+        return tools
+
+    @tool
+    def propose_action(title: str, body: str) -> dict[str, str]:
+        """Draft a GitHub issue for the team. This NEVER executes anything.
+
+        Returns a proposal that waits for the employee to approve, edit or reject it
+        in the interface. Tell the employee it is pending approval, not done.
+        """
+        try:
+            proposal = actions.propose(employee, title, body)
+        except PermissionError as error:
+            return {"error": "not_permitted", "detail": str(error)}
+        return {"proposal_id": proposal.proposal_id, "status": proposal.status,
+                "detail": "Not executed. Waiting for the employee's approval in the interface."}
+
+    # Deliberately no approve tool: approval only comes from a separate user interaction.
+    return [*tools, propose_action]

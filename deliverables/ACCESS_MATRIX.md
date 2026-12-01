@@ -2,34 +2,34 @@
 
 Complete this matrix before implementing semantic retrieval. Use `Allow` or `Deny` in every relevant cell and explain any decision that is not obvious. The column names match the exact roles implemented in the starter.
 
-| Source or record class | Customer Success | Engineering | People Operations | Finance | Owner and reason |
-| --- | --- | --- | --- | --- | --- |
-| General company handbook | Allow | Allow | Allow | Allow | Company-wide operating guidance |
-| Customer communications | Decide | Decide | Decide | Decide | |
-| Local GitHub work items | Decide | Decide | Decide | Decide | |
-| Live GitHub work items | Decide | Decide | Decide | Decide | |
-| Financial records | Decide | Decide | Decide | Decide | |
-| Restricted HR records | Deny | Deny | Allow | Deny | People Operations only |
+| Source or record class   | Customer Success | Engineering | People Operations | Finance | Owner and reason                                               |
+| ------------------------ | ---------------- | ----------- | ----------------- | ------- | -------------------------------------------------------------- |
+| General company handbook | Allow            | Allow       | Allow             | Allow   | Company-wide operating guidance                                |
+| Customer communications  | Allow            | Allow       | Deny              | Allow   | Owner: Customer Success. Engineering needs customer commitments because delivery dates depend on engineering work; Finance needs them to see refund and billing decisions. |
+| Local GitHub work items  | Allow            | Allow       | Deny              | Allow   | Owner: Engineering. Customer Success and Finance see only issues whose `allowed_roles` include their role (e.g. GH-131, GH-142). |
+| Live GitHub work items   | Deny             | Allow       | Deny              | Deny    | Owner: Engineering. Live issues have no `allowed_roles` metadata, so other roles are denied by default. |
+| Financial records        | Deny             | Deny        | Deny              | Allow   | Owner: Finance. Customer annual value (`annual_value_eur`) is not needed for support, release or HR work. |
+| Restricted HR records    | Deny             | Deny        | Allow             | Deny    | People Operations only                                         |
 
 ## Source Governance
 
-| Source | Stable ID strategy | Citation target | Update or deletion policy | Fallback |
-| --- | --- | --- | --- | --- |
-| Slack export | | | | |
-| Email export | | | | |
-| Documents | | | | |
-| Local GitHub export | | | | |
-| Live GitHub repository | | | | |
-| SQLite records | | | | |
+| Source                 | Stable ID strategy | Citation target | Update or deletion policy | Fallback |
+| ---------------------- | ------------------ | --------------- | ------------------------- | -------- |
+| Slack export           | `source_id` field stored in each exported message (e.g. SLACK-CX-201) | The message itself: channel, author, timestamp and text | Re-import the export; deleted messages are removed from the index on the next sync | Controlled error that names the unavailable source; never invent content |
+| Email export           | `X-Source-ID` header (e.g. EMAIL-ACME-301) | The email: sender, recipient, date, subject and body | Re-import the export; deleted emails are removed from the index on the next sync | Controlled error that names the unavailable source; never invent content |
+| Documents              | `source_id` in the front matter (e.g. DOC-POLICY-401) | The document, with its `status` and `effective_at` shown | Re-import; archived documents are labelled as archived, deleted ones are removed from the index | Controlled error that names the unavailable source; never invent content |
+| Local GitHub export    | `source_id` field (e.g. GH-142) | The issue: number, title, state, assignees and labels | Re-import the export; deleted issues are removed from the index on the next sync | Used as the fallback for the live repository |
+| Live GitHub repository | `GH-<issue number>`, the same scheme as the local export | The issue URL on GitHub | Sync on request; closed issues keep their state, deleted issues are removed from the index | Fall back to the local export and tell the user the data is not live; never claim live freshness |
+| SQLite records         | `DB-<case_id>` set by the lookup tool (e.g. DB-CASE-481) | The single record returned by the read-only tool | Read at query time through the tool, so no index to update | Controlled error; never invent a status (EVAL-008) |
 
 ## Enforcement Notes
 
-- **Identity source in the prototype:**
-- **Where filtering happens:**
-- **Default when metadata is missing:**
-- **How citations are rechecked:**
-- **How live API access differs from employee authorization:**
-- **Where GitHub credentials are stored:**
-- **How identity is rechecked before an approved action:**
-- **What the prototype does not secure yet:**
-- **Evidence that unauthorized content is excluded before retrieval:**
+- **Identity source in the prototype:** The fictional profile selected in the interface (`employee_id`), mapped to one of the four starter roles. This is impersonation for demonstration, not authentication.
+- **Where filtering happens:** `src/company_assistant/security/permissions.py` (`filter_permitted`), applied before retrieval, so forbidden records never enter the candidate set.
+- **Default when metadata is missing:** Deny.
+- **How citations are rechecked:** Every source ID in the final answer must be in the permitted result set for the current employee; otherwise the answer is rejected.
+- **How live API access differs from employee authorization:** The GitHub token lets the application read the repository; the permission filter still decides which employee may see each issue.
+- **Where GitHub credentials are stored:** In the local `.env` file, which `.gitignore` excludes from git.
+- **How identity is rechecked before an approved action:** To be implemented in the agent phase (file `04`): the employee and role are checked again immediately before execution.
+- **What the prototype does not secure yet:** Real authentication and identity propagation; anyone can select any profile.
+- **Evidence that unauthorized content is excluded before retrieval:** Asking for "the restricted compensation review" as Maya returned no DOC-HR-001 (observed in the baseline); to be backed by an automated test in the baseline phase.

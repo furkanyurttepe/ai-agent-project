@@ -212,7 +212,7 @@ cp .env.example .env
 
 For the core path, keep `LLM_PROVIDER=groq` and set `GROQ_API_KEY`. The supplied `company_assistant.llm.create_chat_model()` uses `init_chat_model` to select the native adapter without implementing the agent loop for you. For the optional provider comparison in file `05`, set the matching key and model from `.env.example`:
 
-- **Groq (primary):** `GROQ_API_KEY`, `GROQ_MODEL=openai/gpt-oss-20b`.
+- **Groq (primary):** `GROQ_API_KEY`, `GROQ_MODEL=openai/gpt-oss-120b`.
 - **Mistral (alternative):** `LLM_PROVIDER=mistral`, `MISTRAL_API_KEY`, `MISTRAL_MODEL=ministral-14b-latest`.
 - **OpenRouter (optional):** `LLM_PROVIDER=openrouter`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL=google/gemma-4-26b-a4b-it:free`, with `openrouter/free` as the server-side backup. Free accounts currently share [50 requests/day across free models](https://openrouter.ai/pricing).
 - **Google AI Studio (optional):** `LLM_PROVIDER=google`, `GOOGLE_API_KEY` and `GOOGLE_MODEL=gemma-4-26b-a4b-it` for direct [Gemma access](https://ai.google.dev/gemma/docs/core/gemma_on_gemini_api), independent of OpenRouter. Free [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits) vary by project and model; use only non-sensitive exercise data on the free tier.

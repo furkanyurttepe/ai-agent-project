@@ -9,6 +9,7 @@ Complete this matrix before implementing semantic retrieval. Use `Allow` or `Den
 | Local GitHub work items  | Allow            | Allow       | Deny              | Allow   | Owner: Engineering. Customer Success and Finance see only issues whose `allowed_roles` include their role (e.g. GH-131, GH-142). |
 | Live GitHub work items   | Deny             | Allow       | Deny              | Deny    | Owner: Engineering. Live issues have no `allowed_roles` metadata, so other roles are denied by default. |
 | Financial records        | Deny             | Deny        | Deny              | Allow   | Owner: Finance. Customer annual value (`annual_value_eur`) is not needed for support, release or HR work. |
+| Support cases (`get_support_case`) | Allow | Deny | Deny | Allow | Owner: Customer Success. Finance needs case status for refunds and account status (EVAL-008); Engineering works on the defect itself (GH-142), not customer case files; People Operations has no need. Enforced in the tool code. |
 | Restricted HR records    | Deny             | Deny        | Allow             | Deny    | People Operations only                                         |
 
 ## Source Governance

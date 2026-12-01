@@ -23,5 +23,17 @@ class HrDocumentPermissionTests(unittest.TestCase):
         self.assertIn("DOC-HR-001", cited_ids("priya"))
 
 
+class GithubIssuePermissionTests(unittest.TestCase):
+    def test_finance_cannot_see_rollback_issue(self):
+        answer = answer_with_baseline("rollback rehearsal", EMPLOYEES["omar"])
+        ids = {c.source_id for c in answer.citations}
+        self.assertNotIn("GH-149", ids)
+
+    def test_engineering_can_see_rollback_issue(self):
+        answer = answer_with_baseline("rollback rehearsal", EMPLOYEES["leo"])
+        ids = {c.source_id for c in answer.citations}
+        self.assertIn("GH-149", ids)
+
+
 if __name__ == "__main__":
     unittest.main()

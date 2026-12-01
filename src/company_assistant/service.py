@@ -1,5 +1,6 @@
 """Interface-independent assistant service: the agent, plus the lexical baseline for comparison."""
 
+import os
 from collections.abc import Sequence
 from pathlib import Path
 from textwrap import shorten
@@ -67,6 +68,11 @@ def answer_with_baseline(
             "No language model or agent was used",
         ],
     )
+
+
+def state_dir() -> Path:
+    """Where the index, approval audit log and feedback persist (a volume in Docker)."""
+    return Path(os.getenv("ASSISTANT_STATE_DIR", "data"))
 
 
 class AssistantService:

@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from company_assistant.api import EMPLOYEES
 from company_assistant.feedback import REASONS, record_feedback
 from company_assistant.models import Answer
-from company_assistant.service import AssistantService
+from company_assistant.service import AssistantService, state_dir
 
 STATUS_NOTICE = {
     "insufficient_evidence": (st.info, "No permitted evidence answers this. Nothing was guessed."),
@@ -23,7 +23,11 @@ STATUS_NOTICE = {
 def get_service() -> AssistantService:
     """One service per Streamlit server: one index folder and one action store."""
     load_dotenv(Path(__file__).resolve().parent / ".env")
-    return AssistantService(Path("data/index/streamlit"), live_repository=os.getenv("GITHUB_REPOSITORY"))
+    return AssistantService(
+        state_dir() / "index" / "streamlit",
+        actions_path=state_dir() / "actions",
+        live_repository=os.getenv("GITHUB_REPOSITORY"),
+    )
 
 
 def render_approval(proposal_id: str) -> None:
@@ -67,7 +71,8 @@ def render_feedback(answer_id: str, answer: Answer) -> None:
     if rating == 0:
         reason = st.selectbox("What was wrong? (optional)", [None, *REASONS], key=f"reason-{answer_id}")
     if st.button("Send feedback", key=f"send-{answer_id}"):
-        record_feedback(answer_id, rating == 1, reason, answer.retrieval_mode)
+        record_feedback(answer_id, rating == 1, reason, answer.retrieval_mode,
+                        state_dir() / "feedback" / "feedback.jsonl")
         st.session_state.rated.add(answer_id)
         st.rerun()
 

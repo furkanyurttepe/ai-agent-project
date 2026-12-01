@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from company_assistant.feedback import record_feedback
 from company_assistant.models import ActionProposal, Answer, EmployeeContext, EmployeeRole, RetrievalMode
-from company_assistant.service import AssistantService
+from company_assistant.service import AssistantService, state_dir
 
 app = FastAPI(title="Northstar Internal Assistant", version="0.1.0")
 
@@ -59,7 +59,11 @@ def health() -> HealthResponse:
 @lru_cache(maxsize=1)
 def service() -> AssistantService:
     load_dotenv(Path(__file__).resolve().parents[2] / ".env")
-    return AssistantService(Path("data/index/api"), live_repository=os.getenv("GITHUB_REPOSITORY"))
+    return AssistantService(
+        state_dir() / "index" / "api",
+        actions_path=state_dir() / "actions",
+        live_repository=os.getenv("GITHUB_REPOSITORY"),
+    )
 
 
 def _employee(employee_id: str) -> EmployeeContext:
@@ -118,7 +122,8 @@ class FeedbackRequest(BaseModel):
 def feedback(request: FeedbackRequest) -> dict[str, object]:
     """Store one rating with a fixed reason category; never the conversation."""
     try:
-        return record_feedback(request.answer_id, request.useful, request.reason, request.retrieval_mode)
+        return record_feedback(request.answer_id, request.useful, request.reason, request.retrieval_mode,
+                               state_dir() / "feedback" / "feedback.jsonl")
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
 

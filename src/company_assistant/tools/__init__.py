@@ -39,6 +39,7 @@ def build_tools(
     index: SemanticIndex,
     database_path: Path = DATABASE_PATH,
     actions: ActionStore | None = None,
+    mode: Literal["hybrid", "semantic"] = "hybrid",
 ) -> list[BaseTool]:
     """Create the tool set for one employee; identity is fixed here, not by the model."""
 
@@ -50,7 +51,11 @@ def build_tools(
         source IDs. An empty list means there is no evidence: say so, do not guess.
         """
         try:
-            return [brief(r.document) for r in hybrid_search(query, documents, employee, index)]
+            results = (
+                hybrid_search(query, documents, employee, index) if mode == "hybrid"
+                else index.search(query, employee)
+            )
+            return [brief(r.document) for r in results]
         except Exception as error:  # the model must see a failure, never invented data
             return {"error": "search_unavailable", "detail": type(error).__name__}
 

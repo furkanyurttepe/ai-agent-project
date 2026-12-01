@@ -1,0 +1,35 @@
+# Start both interfaces:  docker compose up --build
+# Streamlit: http://localhost:8501   FastAPI: http://localhost:8000/docs   Health: /health
+services:
+  streamlit:
+    build: .
+    image: northstar-assistant
+    ports: ["${STREAMLIT_PORT:-8501}:8501"]  # e.g. STREAMLIT_PORT=8502 if 8501 is taken locally
+    env_file:
+      - path: .env        # GROQ_API_KEY, GROQ_MODEL, GITHUB_REPOSITORY; never copied into the image
+        required: false   # without it the app falls back to the lexical baseline
+    volumes:
+      - state:/app/data/state
+    environment:
+      ASSISTANT_STATE_DIR: /app/data/state
+
+  api:
+    image: northstar-assistant  # same image as streamlit, built once
+    command: ["uvicorn", "company_assistant.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - state:/app/data/state
+    environment:
+      ASSISTANT_STATE_DIR: /app/data/state
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+# Index, approval audit log and feedback survive container restarts here.
+volumes:
+  state:

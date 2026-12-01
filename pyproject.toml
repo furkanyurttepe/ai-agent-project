@@ -16,6 +16,8 @@ dependencies = [
     "python-dotenv>=1.2.2",
     "python-frontmatter>=1.1.0",
     "sentence-transformers>=5.2.3",
+    # Listed directly only so the Linux CPU-only source below applies (it is a sentence-transformers dependency).
+    "torch==2.14.1",
     "streamlit>=1.55.0",
     "uvicorn>=0.41.0",
     "httpx>=0.28.1",
@@ -33,3 +35,13 @@ packages = ["src/company_assistant"]
 required-version = ">=0.13.5"
 # Apply certificate fixes without adding unused runtime packages.
 constraint-dependencies = ["certifi>=2026.10.19", "pip>=26.2.2"]
+
+# Linux (the Docker image) gets the CPU-only torch build: the default PyPI wheel pulls
+# ~20 GB of CUDA libraries the app never uses. macOS keeps the normal PyPI build.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

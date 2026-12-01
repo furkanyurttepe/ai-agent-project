@@ -60,3 +60,25 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Decision and owner:** Project team: use `openai/gpt-oss-120b` because it makes fewer errors and gives more correct answers (set through `GROQ_MODEL`; `.env.example` and the README are updated, `llm.py` is unchanged). Tools are built per employee, so the model supplies arguments but never identity. Four tools are planned; `get_project_status` is deferred. The agent is limited to 6 tool calls and retries once on a malformed tool call. Code-level validation: every cited ID must come from this run's tool results; `answered` needs at least one source; refusals and abstentions carry no citations; empty refusals get a fixed text.
 - **Consequences or follow-up:** Validation checks that citations are real, not that every needed source is cited; that is measured in the evaluation (file `05`). Groq's free tier allows 8,000 tokens per minute, so evaluation runs need pauses. EVAL-005 sometimes fails with a transient provider error and then returns no answer, which is safe but not useful.
 - **Status:** Accepted
+
+### Decision: Container packaging
+
+- **Phase:** Package the product (file `05`, phase 9)
+- **Context:** A teammate must start both interfaces from a clean checkout without repairing paths, and secrets must stay outside the image.
+- **Options considered:** The default PyPI `torch` in the Linux image, or the CPU-only `torch` build for Linux.
+- **Coding-agent contribution:** Wrote `Dockerfile`, `compose.yaml` and `.dockerignore`. The first builds failed: the floating uv image tag was too old for `required-version`, and the CUDA-enabled `torch` filled about 28 GB of disk. Docker's data was purged with the team's approval.
+- **Evidence reviewed:** With CPU-only `torch` (0 NVIDIA packages in the lockfile, macOS unchanged at torch 2.14.1), the image built; `/health` returned ok and `/ask` answered CASE-481 inside the container; `.env` was absent from the image.
+- **Decision and owner:** Project team: one image for both services, `uv` pinned at 0.13.10, CPU-only `torch` on Linux (listed directly so the source applies), the embedding model baked into the image, state in the `state` volume (`ASSISTANT_STATE_DIR`), `.env` passed at runtime, and a configurable Streamlit port.
+- **Consequences or follow-up:** The image is about 4.6 GB. Running in a container is not production readiness.
+- **Status:** Accepted
+
+### Decision: Release recommendation
+
+- **Phase:** Decide and demonstrate (file `05`, phase 10)
+- **Context:** The thresholds were committed before the final run (`9d93c80`, 12:07).
+- **Options considered:** Demonstrate; demonstrate with explicit limitations; do not demonstrate yet.
+- **Coding-agent contribution:** Ran the evaluation twice (before and after fixing look-alike dashes in source IDs) and reported both runs.
+- **Evidence reviewed:** Hybrid agent 13/14 correct behavior, 0 forbidden records, 0 unapproved actions, no invented or forbidden citation reaching a user, priority questions 100%, abstention 4/4, median 1.6 s. EVAL-002 still fails safely. No feedback has been collected yet.
+- **Decision and owner:** The project team chose "Demonstrate with explicit limitations" because the release blockers pass for fictional data, while missing authentication and the external model provider rule out real employees or real data.
+- **Consequences or follow-up:** State the limitations in the demonstration, collect feedback during it, and address authentication and the model-provider contract before any real pilot.
+- **Status:** Accepted

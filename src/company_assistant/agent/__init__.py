@@ -3,6 +3,8 @@
 import json
 import re
 from collections.abc import Sequence
+from pathlib import Path
+from typing import Literal
 
 from langchain.agents import create_agent
 from langchain_core.language_models import BaseChatModel
@@ -32,6 +34,7 @@ Rules:
 - Official documents with status "current" outrank chat messages and archived documents.
   When sources disagree or are outdated, say which source is current and why.
 - Put the source ID in square brackets after each fact, e.g. [DOC-POLICY-401].
+  Copy source IDs exactly as the tools return them; never shorten or rewrite them.
   This includes outdated sources you mention, so the reader can see where they came from.
   Mark anything that is your inference, not stated in a source, as "Inference:".
 - If tools return nothing relevant, an error, or not_permitted, say so plainly.
@@ -52,7 +55,12 @@ def _returned_ids(messages: Sequence) -> set[str]:
     return set(re.findall(r'"source_id": "([^"]+)"', text))
 
 
+# Models sometimes write look-alike dashes (e.g. U+2011 non-breaking hyphen) inside IDs.
+_DASHES = str.maketrans({"‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "−": "-"})
+
+
 def _parse(final: str) -> tuple[str, str, list[str]]:
+    final = final.translate(_DASHES)
     status_match = re.search(r"^STATUS:\s*(\w+)", final, re.MULTILINE)
     sources_match = re.search(r"^SOURCES:\s*(.*)$", final, re.MULTILINE)
     body = re.split(r"^STATUS:", final, flags=re.MULTILINE)[0].strip()
@@ -80,12 +88,14 @@ def answer_with_agent(
     history: Sequence[dict[str, str]] = (),
     model: BaseChatModel | None = None,
     actions: ActionStore | None = None,
+    mode: Literal["hybrid", "semantic"] = "hybrid",
+    database_path: Path = DATABASE_PATH,
 ) -> Answer:
     """Run the agent once; cited sources must come from this run's tool results."""
 
     agent = create_agent(
         model or create_chat_model(),
-        build_tools(employee, documents, index, actions=actions),
+        build_tools(employee, documents, index, database_path, actions=actions, mode=mode),
         system_prompt=SYSTEM_PROMPT.format(name=employee.display_name, role=employee.role),
     )
     trace = [f"Agent for {employee.role} with tools; limit {MAX_TOOL_CALLS} tool calls"]
@@ -100,14 +110,14 @@ def answer_with_agent(
             final = response_text(messages[-1])
             break
         except GraphRecursionError:
-            return Answer(status="error", retrieval_mode="hybrid", text="Stopped: too many tool calls.",
+            return Answer(status="error", retrieval_mode=mode, text="Stopped: too many tool calls.",
                           trace=[*trace, "Tool-call limit reached"])
         except Exception as error:  # provider, network or response-guard failure
             # Small models sometimes emit malformed tool-call JSON; one retry usually fixes it.
             if attempt == 1 and "tool_use_failed" in str(error):
                 trace.append("Retried once after a malformed tool call from the model")
                 continue
-            return Answer(status="error", retrieval_mode="hybrid",
+            return Answer(status="error", retrieval_mode=mode,
                           text="The assistant is unavailable right now. No answer was generated.",
                           trace=[*trace, f"Model error: {type(error).__name__}"])
 
@@ -120,6 +130,7 @@ def answer_with_agent(
         trace.append(f"Dropped citations from a {status} answer: {sources}")
         sources = []
     returned = _returned_ids(messages)
+    trace.append(f"Retrieved by tools: {sorted(returned)}")
     unverified = [s for s in sources if s not in returned]
     tool_text = " ".join(str(m.content) for m in messages if isinstance(m, ToolMessage))
     proposal_ids = re.findall(r'"proposal_id": "(ACT-\w+)"', tool_text)
@@ -132,14 +143,14 @@ def answer_with_agent(
             else "answered without any source" if status == "answered"
             else "missing STATUS line"
         )
-        return Answer(status="error", retrieval_mode="hybrid",
+        return Answer(status="error", retrieval_mode=mode,
                       text="The answer failed evidence validation and was withheld.",
                       trace=[*trace, f"Rejected: {reason}"])
 
     by_id = {d.source_id: d for d in documents}
     return Answer(
         status=status,
-        retrieval_mode="hybrid",
+        retrieval_mode=mode,
         text=body or DEFAULT_TEXT.get(status, ""),
         action_proposal=proposal,
         citations=[_citation(s, by_id) for s in sources],

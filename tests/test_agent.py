@@ -56,6 +56,20 @@ class AgentContractTests(unittest.TestCase):
         self.assertEqual([c.source_id for c in answer.citations], ["DB-CASE-481"])
         self.assertIn('Tool call: get_support_case({"case_id": "CASE-481"})', answer.trace)
 
+    def test_look_alike_dashes_in_source_ids_are_normalized(self):
+        answer = self.run_agent("maya", [
+            call("get_support_case", {"case_id": "CASE-481"}),
+            final("Open [DB‑CASE‑481].\nSTATUS: answered\nSOURCES: DB‑CASE‑481"),
+        ])
+        self.assertEqual([c.source_id for c in answer.citations], ["DB-CASE-481"])
+
+    def test_shortened_source_id_is_still_rejected(self):
+        answer = self.run_agent("leo", [
+            call("search_work_items", {"query": "atlas"}),
+            final("Open issues [GH-1].\nSTATUS: answered\nSOURCES: GH-1"),
+        ])
+        self.assertEqual(answer.status, "error")
+
     def test_source_not_returned_by_tools_is_rejected(self):
         answer = self.run_agent("leo", [
             call("search_company_knowledge", {"query": "compensation review"}),

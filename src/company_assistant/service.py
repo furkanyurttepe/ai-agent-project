@@ -89,7 +89,15 @@ class AssistantService:
         self, question: str, employee: EmployeeContext, history: Sequence[dict[str, str]] = ()
     ) -> Answer:
         live_documents, live_note = load_live_github(self.live_repository)
-        documents = [*load_all_documents(self.data_root), *live_documents]
+        local_documents = load_all_documents(self.data_root)
+        if not live_documents:  # freshness: say how old the local export is
+            exported = max(
+                (d.occurred_at for d in local_documents if d.source_type == "github" and d.occurred_at),
+                default=None,
+            )
+            if exported:
+                live_note += f"; local GitHub export is from {exported.date().isoformat()}"
+        documents = [*local_documents, *live_documents]
         sync = self.index.sync(documents)
         sync_note = f"Index synced at {sync['last_indexed']}: " + ", ".join(
             f"{key} {value}" for key, value in sync.items() if key != "last_indexed"

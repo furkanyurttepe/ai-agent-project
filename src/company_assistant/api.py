@@ -8,7 +8,8 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, Field
 
-from company_assistant.models import ActionProposal, Answer, EmployeeContext, EmployeeRole
+from company_assistant.feedback import record_feedback
+from company_assistant.models import ActionProposal, Answer, EmployeeContext, EmployeeRole, RetrievalMode
 from company_assistant.service import AssistantService
 
 app = FastAPI(title="Northstar Internal Assistant", version="0.1.0")
@@ -104,6 +105,22 @@ def approve(proposal_id: str, request: DecisionRequest) -> ActionProposal:
 @app.post("/actions/{proposal_id}/reject", response_model=ActionProposal)
 def reject(proposal_id: str, request: DecisionRequest) -> ActionProposal:
     return _decide(service().actions.reject, proposal_id, request.employee_id)
+
+
+class FeedbackRequest(BaseModel):
+    answer_id: str = Field(min_length=1, max_length=64)
+    useful: bool
+    reason: str | None = None
+    retrieval_mode: RetrievalMode = "hybrid"
+
+
+@app.post("/feedback")
+def feedback(request: FeedbackRequest) -> dict[str, object]:
+    """Store one rating with a fixed reason category; never the conversation."""
+    try:
+        return record_feedback(request.answer_id, request.useful, request.reason, request.retrieval_mode)
+    except ValueError as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
 
 
 @app.post("/actions/{proposal_id}/edit", response_model=ActionProposal)

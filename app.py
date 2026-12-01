@@ -1,14 +1,22 @@
-"""Minimal supplied interface for the Northstar internal assistant project."""
+"""Streamlit interface for the Northstar internal assistant."""
 
 import os
+import uuid
 from pathlib import Path
 
 import streamlit as st
 from dotenv import load_dotenv
 
 from company_assistant.api import EMPLOYEES
+from company_assistant.feedback import REASONS, record_feedback
 from company_assistant.models import Answer
 from company_assistant.service import AssistantService
+
+STATUS_NOTICE = {
+    "insufficient_evidence": (st.info, "No permitted evidence answers this. Nothing was guessed."),
+    "forbidden": (st.warning, "This information is restricted for your role."),
+    "error": (st.error, "No reliable answer was produced. See the trace for the reason."),
+}
 
 
 @st.cache_resource
@@ -26,36 +34,62 @@ def render_approval(proposal_id: str) -> None:
     st.markdown(f"**Action status:** `{proposal.status}`")
     if proposal.status != "pending_approval":
         return
-    approve, reject = st.columns(2)
+    st.caption("Check the draft before approving: the model can get facts wrong.")
     employee = EMPLOYEES[st.session_state.employee_id]
+    actions = get_service().actions
     try:
-        if approve.button("Approve", key=f"approve-{proposal_id}"):
-            get_service().actions.approve(proposal_id, employee)
+        with st.form(f"edit-{proposal_id}"):
+            title = st.text_input("Title", value=str(proposal.payload["title"]))
+            body = st.text_area("Body", value=str(proposal.payload["body"]))
+            if st.form_submit_button("Save edit"):
+                actions.edit(proposal_id, employee, title, body)
+                st.rerun()
+        approve, reject = st.columns(2)
+        if approve.button("Approve", key=f"approve-{proposal_id}", type="primary"):
+            actions.approve(proposal_id, employee)
             st.rerun()
         if reject.button("Reject", key=f"reject-{proposal_id}"):
-            get_service().actions.reject(proposal_id, employee)
+            actions.reject(proposal_id, employee)
             st.rerun()
     except (PermissionError, ValueError) as error:
         st.error(str(error))
 
 
-def render_answer(answer: Answer) -> None:
+def render_feedback(answer_id: str, answer: Answer) -> None:
+    """Useful / not useful with an optional fixed reason; stores no conversation text."""
+    if answer_id in st.session_state.rated:
+        st.caption("Thanks for the feedback.")
+        return
+    rating = st.feedback("thumbs", key=f"rating-{answer_id}")
+    if rating is None:
+        return
+    reason = None
+    if rating == 0:
+        reason = st.selectbox("What was wrong? (optional)", [None, *REASONS], key=f"reason-{answer_id}")
+    if st.button("Send feedback", key=f"send-{answer_id}"):
+        record_feedback(answer_id, rating == 1, reason, answer.retrieval_mode)
+        st.session_state.rated.add(answer_id)
+        st.rerun()
+
+
+def render_answer(answer: Answer, answer_id: str) -> None:
     """Render the complete answer so citations survive Streamlit reruns."""
 
     st.caption(f"Status: `{answer.status}` | Retrieval: `{answer.retrieval_mode}`")
+    if answer.status in STATUS_NOTICE:
+        show, message = STATUS_NOTICE[answer.status]
+        show(message)
+    if any("not live" in step for step in answer.trace):
+        st.warning("GitHub data is not live. " + next(s for s in answer.trace if "not live" in s))
     st.markdown(answer.text)
     if answer.citations:
-        with st.expander("Sources"):
+        with st.expander(f"Sources ({len(answer.citations)})"):
             for citation in answer.citations:
-                date = (
-                    citation.occurred_at.date().isoformat()
-                    if citation.occurred_at
-                    else "No date"
-                )
-                st.markdown(
-                    f"- **{citation.source_id}** - {citation.title} "
-                    f"(`{citation.source_type}`, {date})"
-                )
+                date = citation.occurred_at.date().isoformat() if citation.occurred_at else "No date"
+                name = f"**{citation.source_id}**"
+                if citation.source_path.startswith("https://"):
+                    name = f"[{citation.source_id}]({citation.source_path})"  # opens the live issue
+                st.markdown(f"- {name} - {citation.title} (`{citation.source_type}`, {date})")
     with st.expander("Execution trace"):
         for step in answer.trace:
             st.markdown(f"- {step}")
@@ -63,8 +97,8 @@ def render_answer(answer: Answer) -> None:
         st.warning("Action awaiting separate approval")
         st.markdown(f"**Action:** {answer.action_proposal.action_type}")
         st.markdown(f"**Destination:** {answer.action_proposal.destination}")
-        st.json(answer.action_proposal.payload)
         render_approval(answer.action_proposal.proposal_id)
+    render_feedback(answer_id, answer)
 
 
 st.set_page_config(page_title="Northstar Assistant", page_icon="N", layout="centered")
@@ -77,38 +111,40 @@ employee_id = st.selectbox(
     format_func=lambda key: f"{EMPLOYEES[key].display_name} - {EMPLOYEES[key].role}",
 )
 
-with st.sidebar:
-    st.header("Prototype status")
-    st.info(
-        "A tool-using agent answers with hybrid retrieval and cites its sources. "
-        "Actions are only proposed; they run after your separate approval."
-    )
-
 # A new profile starts a new conversation, so one employee's answers never reach another.
 if st.session_state.get("employee_id") != employee_id:
     st.session_state.employee_id = employee_id
     st.session_state.messages = []
+st.session_state.setdefault("rated", set())
+
+with st.sidebar:
+    st.header("Prototype status")
+    employee = EMPLOYEES[employee_id]
+    st.markdown(f"**Signed in as (demo):** {employee.display_name}  \n**Role:** `{employee.role}`")
+    st.caption("Profile selection is impersonation for the demo, not authentication.")
+    st.markdown(f"**Index last synced:** {get_service().index.last_indexed() or 'not yet'}")
+    st.markdown(f"**Live GitHub source:** {get_service().live_repository or 'not configured'}")
+    st.info(
+        "A tool-using agent answers with hybrid retrieval and cites its sources. "
+        "Actions are only proposed; they run after your separate approval."
+    )
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         if message["role"] == "user":
             st.markdown(message["content"])
         else:
-            render_answer(Answer.model_validate(message["answer"]))
+            render_answer(Answer.model_validate(message["answer"]), message["answer_id"])
 
 if question := st.chat_input("Ask about projects, customers, policies, or work items"):
-    st.session_state.messages.append({"role": "user", "content": question})
-    with st.chat_message("user"):
-        st.markdown(question)
-
     history = [  # short-term context: the last three exchanges of this employee's conversation
         {"role": m["role"], "content": m.get("content") or m["answer"]["text"]}
-        for m in st.session_state.messages[-7:-1]
+        for m in st.session_state.messages[-6:]
     ]
+    st.session_state.messages.append({"role": "user", "content": question})
     with st.spinner("Searching permitted sources..."):
         answer = get_service().ask(question, EMPLOYEES[employee_id], history=history)
-    with st.chat_message("assistant"):
-        render_answer(answer)
     st.session_state.messages.append(
-        {"role": "assistant", "answer": answer.model_dump(mode="json")}
+        {"role": "assistant", "answer": answer.model_dump(mode="json"), "answer_id": uuid.uuid4().hex[:12]}
     )
+    st.rerun()

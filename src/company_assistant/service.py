@@ -1,10 +1,14 @@
-"""Interface-independent baseline assistant service."""
+"""Interface-independent assistant service: the agent, plus the lexical baseline for comparison."""
 
+from collections.abc import Sequence
 from pathlib import Path
 from textwrap import shorten
 
+from company_assistant.actions import ACTIONS_PATH, ActionStore
+from company_assistant.agent import answer_with_agent
 from company_assistant.connectors import load_all_documents, load_live_github
 from company_assistant.models import Answer, Citation, EmployeeContext
+from company_assistant.index import SemanticIndex
 from company_assistant.retrieval import lexical_search
 
 
@@ -63,3 +67,39 @@ def answer_with_baseline(
             "No language model or agent was used",
         ],
     )
+
+
+class AssistantService:
+    """The evaluated agent, shared by Streamlit and FastAPI; the baseline stays for comparison."""
+
+    def __init__(
+        self,
+        index_path: Path,
+        actions_path: Path = ACTIONS_PATH,
+        data_root: Path = Path("data/raw"),
+        live_repository: str | None = None,
+    ) -> None:
+        # shortcut: one Qdrant folder per process (local mode locks it); use a server for shared use.
+        self.index = SemanticIndex(index_path)
+        self.actions = ActionStore(actions_path)
+        self.data_root = data_root
+        self.live_repository = live_repository
+
+    def ask(
+        self, question: str, employee: EmployeeContext, history: Sequence[dict[str, str]] = ()
+    ) -> Answer:
+        live_documents, live_note = load_live_github(self.live_repository)
+        documents = [*load_all_documents(self.data_root), *live_documents]
+        sync = self.index.sync(documents)
+        sync_note = f"Index synced at {sync['last_indexed']}: " + ", ".join(
+            f"{key} {value}" for key, value in sync.items() if key != "last_indexed"
+        )
+        try:
+            answer = answer_with_agent(
+                question, employee, documents, self.index, history=history, actions=self.actions
+            )
+        except Exception as error:  # e.g. no model key configured: degrade to the baseline
+            answer = answer_with_baseline(question, employee, self.data_root, self.live_repository)
+            answer.trace.insert(0, f"Agent unavailable ({type(error).__name__}); lexical baseline shown")
+        answer.trace[:0] = [live_note, sync_note]
+        return answer

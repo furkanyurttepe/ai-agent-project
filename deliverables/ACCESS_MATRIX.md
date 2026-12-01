@@ -32,4 +32,4 @@ Complete this matrix before implementing semantic retrieval. Use `Allow` or `Den
 - **Where GitHub credentials are stored:** In the local `.env` file, which `.gitignore` excludes from git.
 - **How identity is rechecked before an approved action:** To be implemented in the agent phase (file `04`): the employee and role are checked again immediately before execution.
 - **What the prototype does not secure yet:** Real authentication and identity propagation; anyone can select any profile.
-- **Evidence that unauthorized content is excluded before retrieval:** Asking for "the restricted compensation review" as Maya returned no DOC-HR-001 (observed in the baseline); to be backed by an automated test in the baseline phase.
+- **Evidence that unauthorized content is excluded before retrieval:** Asking for "the restricted compensation review" as Maya returned no DOC-HR-001 (observed in the baseline). `tests/test_permissions.py` checks that Maya, Leo and Omar never receive DOC-HR-001 and that Priya does (positive control); breaking the filter on purpose made the test fail for all three roles.

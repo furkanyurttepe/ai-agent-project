@@ -37,11 +37,11 @@ Define observable behavior, not broad goals such as "the answers should be good.
 
 ## Success Measures
 
-- **Primary usefulness metric:**
-- **Target value:**
-- **Non-negotiable permission threshold:**
-- **Maximum acceptable latency:**
-- **How feedback will be collected:**
+- **Primary usefulness metric:** Expected evidence cited for Maya's three priority questions, plus the share of "useful" ratings.
+- **Target value:** 100% on the priority questions; at least 70% useful ratings.
+- **Non-negotiable permission threshold:** 0 forbidden records in results, citations or traces; 0 unapproved actions.
+- **Maximum acceptable latency:** 10 seconds median end to end.
+- **How feedback will be collected:** Thumbs up/down under each answer in Streamlit (or `POST /feedback`), with an optional fixed reason; only answer ID, rating, reason, retrieval mode and timestamp are stored.
 
 ## Risk Statement
 

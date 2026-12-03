@@ -46,3 +46,6 @@ Thumbs.db
 # Local approval audit log, simulated outbox and feedback
 data/actions/
 data/feedback/
+
+# graphify knowledge-graph output (local analysis, not shared)
+graphify-out/

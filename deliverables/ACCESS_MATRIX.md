@@ -29,8 +29,8 @@ Complete this matrix before implementing semantic retrieval. Use `Allow` or `Den
 - **Where filtering happens:** `src/company_assistant/security/permissions.py` (`filter_permitted`), applied before retrieval, so forbidden records never enter the candidate set.
 - **Default when metadata is missing:** Deny.
 - **How citations are rechecked:** Every source ID in the final answer must be in the permitted result set for the current employee; otherwise the answer is rejected.
-- **How live API access differs from employee authorization:** The GitHub token lets the application read the repository; the permission filter still decides which employee may see each issue.
-- **Where GitHub credentials are stored:** In the local `.env` file, which `.gitignore` excludes from git.
-- **How identity is rechecked before an approved action:** To be implemented in the agent phase (file `04`): the employee and role are checked again immediately before execution.
+- **How live API access differs from employee authorization:** The application reads the public repository without a token; that access says nothing about employees. The permission filter still decides which employee may see each issue (Engineering only).
+- **Where GitHub credentials are stored:** None are used, because the live repository is public. If a private repository needs a `GITHUB_TOKEN`, it goes in the local `.env` file, which `.gitignore` and `.dockerignore` exclude.
+- **How identity is rechecked before an approved action:** `ActionStore._pending_for` in `src/company_assistant/actions.py` runs before every edit, reject and approve. It checks that the proposal is still pending, that the deciding employee is the requester and that their role may act; otherwise it refuses and writes the refusal to the audit log.
 - **What the prototype does not secure yet:** Real authentication and identity propagation; anyone can select any profile.
 - **Evidence that unauthorized content is excluded before retrieval:** Asking for "the restricted compensation review" as Maya returned no DOC-HR-001 (observed in the baseline). `tests/test_permissions.py` checks that Maya, Leo and Omar never receive DOC-HR-001 and that Priya does (positive control); breaking the filter on purpose made the test fail for all three roles.

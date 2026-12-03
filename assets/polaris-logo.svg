@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Polaris logo">
+  <title>Polaris</title>
+  <!-- night sky -->
+  <circle cx="32" cy="32" r="31" fill="#26326b"/>
+  <circle cx="32" cy="32" r="25" fill="none" stroke="#3b4a8f" stroke-width="1.5"/>
+  <!-- secondary rays: the other compass directions -->
+  <path d="M32 17 L34.2 29.8 L47 32 L34.2 34.2 L32 47 L29.8 34.2 L17 32 L29.8 29.8 Z"
+        fill="#f8dfa0" transform="rotate(45 32 32)"/>
+  <!-- the North Star: the north ray is the longest -->
+  <path d="M32 5 L35.6 28.4 L54 32 L35.6 35.6 L32 54 L28.4 35.6 L10 32 L28.4 28.4 Z" fill="#f2c14e"/>
+  <circle cx="32" cy="32" r="2.6" fill="#ffffff"/>
+</svg>

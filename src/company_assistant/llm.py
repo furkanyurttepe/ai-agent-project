@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+import httpx
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
 from langchain_core.language_models import BaseChatModel
@@ -20,18 +21,56 @@ PROVIDERS = {
 }
 
 
+# Parameter counts from the gpt-oss model card: mixture of experts, so only part runs per token.
+GROQ_MODELS = {"openai/gpt-oss-120b": "117B params (5.1B active)", "openai/gpt-oss-20b": "21B params (3.6B active)"}
+
+
+def ollama_url() -> str:
+    return os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
+
+
+def ollama_models() -> dict[str, str]:
+    """Local Ollama models and their size; empty when Ollama is not running (e.g. in Docker)."""
+    try:
+        response = httpx.get(f"{ollama_url()}/api/tags", timeout=1)
+        response.raise_for_status()
+        models = {}
+        for m in sorted(response.json().get("models", []), key=lambda m: m["name"]):
+            size = m.get("details", {}).get("parameter_size") or m["name"].rpartition(":")[2].upper()
+            models[m["name"]] = f"{size} params"  # Ollama leaves some sizes blank; the tag (e.g. 2b) says it
+        return models
+    except (httpx.HTTPError, ValueError, KeyError):
+        return {}
+
+
 def create_chat_model(
-    *, temperature: float = 0, max_tokens: int = 1024
+    *,
+    temperature: float = 0,
+    max_tokens: int = 1024,
+    provider: str | None = None,
+    model_name: str | None = None,
 ) -> BaseChatModel:
-    """Select only the requested provider and its own key, without API calls."""
-    name = os.getenv("LLM_PROVIDER", "groq").strip().lower()
+    """Select only the requested provider and its own key, without API calls.
+
+    provider and model_name override LLM_PROVIDER and <PROVIDER>_MODEL for one call,
+    e.g. a choice made in the interface. "ollama" runs on this computer and needs no key.
+    """
+    name = (provider or os.getenv("LLM_PROVIDER", "groq")).strip().lower()
+    if name == "ollama":
+        return init_chat_model(
+            model=model_name or os.getenv("OLLAMA_MODEL", "llama3.2:3b"),
+            model_provider="ollama",
+            base_url=ollama_url(),
+            temperature=temperature,
+            num_predict=max_tokens,
+        )
     if name not in PROVIDERS:
         raise ValueError(f"LLM_PROVIDER must be one of: {', '.join(PROVIDERS)}")
     key = os.getenv(f"{name.upper()}_API_KEY", "").strip()
     if not key:
         raise ValueError(f"Set {name.upper()}_API_KEY in .env for LLM_PROVIDER={name}")
     adapter, default = PROVIDERS[name]
-    model = os.getenv(f"{name.upper()}_MODEL", default)
+    model = model_name or os.getenv(f"{name.upper()}_MODEL", default)
     options: dict[str, Any] = {}
     if name == "openrouter":
         fallback = os.getenv("OPENROUTER_FALLBACK_MODEL", "openrouter/free").strip()
@@ -58,7 +97,8 @@ def create_chat_model(
 
 def validate_response(message: BaseMessage) -> BaseMessage:
     """Reject incomplete or empty final answers before parsing away metadata."""
-    reason = message.response_metadata.get("finish_reason")
+    metadata = message.response_metadata  # Ollama reports "done_reason" instead of "finish_reason"
+    reason = metadata.get("finish_reason", metadata.get("done_reason"))
     if str(reason).lower() != "stop":
         raise ValueError(f"Incomplete provider response: {reason}")
     if not message.text.strip():

@@ -12,7 +12,7 @@ from company_assistant.feedback import record_feedback
 from company_assistant.models import ActionProposal, Answer, EmployeeContext, EmployeeRole, RetrievalMode
 from company_assistant.service import AssistantService, state_dir
 
-app = FastAPI(title="Northstar Internal Assistant", version="0.1.0")
+app = FastAPI(title="Polaris: Northstar Labs internal assistant", version="0.1.0")
 
 EMPLOYEES = {
     "maya": EmployeeContext(
@@ -34,6 +34,10 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=1)
     employee_id: str
     conversation_id: str | None = None
+    mode: RetrievalMode = Field(
+        default="hybrid",
+        description="hybrid or semantic: the agent answers; lexical: word-overlap baseline, no model",
+    )
 
 
 class HealthResponse(BaseModel):
@@ -75,9 +79,9 @@ def _employee(employee_id: str) -> EmployeeContext:
 
 @app.post("/ask", response_model=Answer)
 def ask(request: AskRequest) -> Answer:
-    """Answer with the evaluated agent for one known fictional employee."""
+    """Answer for one known fictional employee with the chosen retrieval method."""
 
-    return service().ask(request.question, _employee(request.employee_id))
+    return service().ask(request.question, _employee(request.employee_id), mode=request.mode)
 
 
 class DecisionRequest(BaseModel):

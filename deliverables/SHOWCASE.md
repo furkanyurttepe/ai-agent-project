@@ -4,6 +4,7 @@ Use this document to prepare a concise evidence-based demonstration. Do not writ
 
 ## Product
 
+- **Name:** Polaris, the Northstar Labs internal assistant (Polaris is the North Star).
 - **Employee and workflow:** Maya Chen, Customer Success Manager, answers customer questions about commitments, refunds and support cases.
 - **Problem addressed:** The answers are spread over email, Slack, documents, GitHub and a database. Some sources are outdated or contradict each other, and a wrong answer reaches the customer as a promise.
 - **Sources used:** Slack and email exports, policy and release documents, the local GitHub export plus one live GitHub repository, and the SQLite support-case database.

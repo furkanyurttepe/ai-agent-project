@@ -97,5 +97,37 @@ class ProviderTests(unittest.TestCase):
                 )
 
 
+class LocalModelTests(unittest.TestCase):
+    def test_ollama_runs_locally_without_a_key(self):
+        with patch.dict(os.environ, {}, clear=True), patch.object(llm_config, "init_chat_model") as initialize:
+            llm_config.create_chat_model(provider="ollama", model_name="llama3.2:3b")
+        options = initialize.call_args.kwargs
+        self.assertEqual((options["model_provider"], options["model"]), ("ollama", "llama3.2:3b"))
+        self.assertNotIn("api_key", options)  # nothing secret is needed or sent
+        self.assertTrue(options["base_url"].startswith("http://localhost"))
+
+    def test_model_name_overrides_the_env_model(self):
+        env = {"LLM_PROVIDER": "groq", "GROQ_API_KEY": "test-only", "GROQ_MODEL": "openai/gpt-oss-120b"}
+        with patch.dict(os.environ, env, clear=True), patch.object(llm_config, "init_chat_model") as initialize:
+            llm_config.create_chat_model(model_name="openai/gpt-oss-20b")
+        self.assertEqual(initialize.call_args.kwargs["model"], "openai/gpt-oss-20b")
+
+    def test_ollama_finished_answer_is_accepted(self):
+        message = AIMessage(content="Done.", response_metadata={"done_reason": "stop"})
+        self.assertEqual(llm_config.response_text(message), "Done.")
+
+    def test_local_model_sizes_fall_back_to_the_tag(self):
+        tags = {"models": [{"name": "llama3.2:3b", "details": {"parameter_size": "3.2B"}},
+                           {"name": "qwen3.5:2b", "details": {"parameter_size": ""}}]}
+        with patch.object(llm_config.httpx, "get") as get:
+            get.return_value.json.return_value = tags
+            self.assertEqual(llm_config.ollama_models(),
+                             {"llama3.2:3b": "3.2B params", "qwen3.5:2b": "2B params"})
+
+    def test_no_local_models_when_ollama_is_not_running(self):
+        with patch.dict(os.environ, {"OLLAMA_BASE_URL": "http://127.0.0.1:9"}):
+            self.assertEqual(llm_config.ollama_models(), {})
+
+
 if __name__ == "__main__":
     unittest.main()

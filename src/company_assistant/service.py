@@ -11,6 +11,7 @@ from company_assistant.agent import answer_with_agent
 from company_assistant.connectors import load_all_documents, load_live_github
 from company_assistant.models import Answer, Citation, EmployeeContext
 from company_assistant.index import SemanticIndex
+from company_assistant.llm import create_chat_model
 from company_assistant.retrieval import lexical_search
 
 
@@ -98,8 +99,13 @@ class AssistantService:
         employee: EmployeeContext,
         history: Sequence[dict[str, str]] = (),
         mode: Literal["hybrid", "semantic", "lexical"] = "hybrid",
+        provider: str | None = None,
+        model_name: str | None = None,
     ) -> Answer:
-        """Answer with the agent (hybrid or semantic retrieval), or the lexical baseline (no model)."""
+        """Answer with the agent (hybrid or semantic retrieval), or the lexical baseline (no model).
+
+        provider and model_name pick where the agent model runs (e.g. groq or ollama); None uses .env.
+        """
         if mode == "lexical":
             answer = answer_with_baseline(question, employee, self.data_root, self.live_repository)
             answer.trace.insert(0, "Lexical baseline selected: word overlap only, no language model")
@@ -119,9 +125,10 @@ class AssistantService:
             f"{key} {value}" for key, value in sync.items() if key != "last_indexed"
         )
         try:
+            chat = create_chat_model(provider=provider, model_name=model_name) if provider or model_name else None
             answer = answer_with_agent(
                 question, employee, documents, self.index, history=history, actions=self.actions,
-                mode=mode,
+                mode=mode, model=chat,
             )
         except Exception as error:  # e.g. no model key configured: degrade to the baseline
             answer = answer_with_baseline(question, employee, self.data_root, self.live_repository)

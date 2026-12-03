@@ -137,9 +137,11 @@ def answer_with_agent(
     proposal = actions.proposals.get(proposal_ids[-1]) if actions and proposal_ids else None
     if proposal:
         trace.append(f"Action proposed: {proposal.proposal_id} (pending approval, not executed)")
-    if status not in STATUSES or unverified or (status == "answered" and not sources and not proposal):
+    empty_answer = status == "answered" and not body.strip()  # e.g. a small local model
+    if status not in STATUSES or unverified or empty_answer or (status == "answered" and not sources and not proposal):
         reason = (
             f"cited sources not returned by tools: {unverified}" if unverified
+            else "answered without any text" if empty_answer
             else "answered without any source" if status == "answered"
             else "missing STATUS line"
         )

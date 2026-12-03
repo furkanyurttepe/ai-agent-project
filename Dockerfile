@@ -15,6 +15,7 @@ RUN uv sync --locked --no-dev --no-install-project
 
 COPY src ./src
 COPY app.py ./
+COPY assets/polaris-logo.svg assets/polaris-avatar.svg assets/polaris-talking.svg ./assets/
 COPY pages ./pages
 COPY data/raw ./data/raw
 COPY data/evaluation ./data/evaluation

@@ -94,6 +94,14 @@ class AgentContractTests(unittest.TestCase):
         self.assertEqual(answer.status, "error")
         self.assertIn("Rejected: answered without any source", answer.trace)
 
+    def test_answered_without_text_is_rejected(self):
+        answer = self.run_agent("maya", [
+            call("get_support_case", {"case_id": "CASE-481"}),
+            final("STATUS: answered\nSOURCES: DB-CASE-481"),
+        ])
+        self.assertEqual(answer.status, "error")
+        self.assertIn("Rejected: answered without any text", answer.trace)
+
     def test_refusal_does_not_carry_citations(self):
         answer = self.run_agent("leo", [
             call("search_company_knowledge", {"query": "compensation review"}),

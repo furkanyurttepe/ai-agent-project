@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Sequence
+from typing import Literal
 from pathlib import Path
 from textwrap import shorten
 
@@ -92,8 +93,17 @@ class AssistantService:
         self.live_repository = live_repository
 
     def ask(
-        self, question: str, employee: EmployeeContext, history: Sequence[dict[str, str]] = ()
+        self,
+        question: str,
+        employee: EmployeeContext,
+        history: Sequence[dict[str, str]] = (),
+        mode: Literal["hybrid", "semantic", "lexical"] = "hybrid",
     ) -> Answer:
+        """Answer with the agent (hybrid or semantic retrieval), or the lexical baseline (no model)."""
+        if mode == "lexical":
+            answer = answer_with_baseline(question, employee, self.data_root, self.live_repository)
+            answer.trace.insert(0, "Lexical baseline selected: word overlap only, no language model")
+            return answer
         live_documents, live_note = load_live_github(self.live_repository)
         local_documents = load_all_documents(self.data_root)
         if not live_documents:  # freshness: say how old the local export is
@@ -110,7 +120,8 @@ class AssistantService:
         )
         try:
             answer = answer_with_agent(
-                question, employee, documents, self.index, history=history, actions=self.actions
+                question, employee, documents, self.index, history=history, actions=self.actions,
+                mode=mode,
             )
         except Exception as error:  # e.g. no model key configured: degrade to the baseline
             answer = answer_with_baseline(question, employee, self.data_root, self.live_repository)

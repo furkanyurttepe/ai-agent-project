@@ -9,8 +9,15 @@ from dotenv import load_dotenv
 
 from company_assistant.api import EMPLOYEES
 from company_assistant.feedback import REASONS, record_feedback
+from company_assistant.llm import PROVIDERS
 from company_assistant.models import Answer
 from company_assistant.service import AssistantService, state_dir
+
+METHODS = {
+    "hybrid": "Hybrid: words + meaning, then the agent (default)",
+    "semantic": "Semantic: meaning only (MiniLM + Qdrant), then the agent",
+    "lexical": "Lexical baseline: word overlap only, no model",
+}
 
 STATUS_NOTICE = {
     "insufficient_evidence": (st.info, "No permitted evidence answers this. Nothing was guessed."),
@@ -78,10 +85,20 @@ def render_feedback(answer_id: str, answer: Answer) -> None:
     st.caption("Feedback saved.")
 
 
+def chat_model() -> tuple[str, str]:
+    """The configured provider and model name (never the key)."""
+    provider = os.getenv("LLM_PROVIDER", "groq").strip().lower()
+    return provider, os.getenv(f"{provider.upper()}_MODEL", PROVIDERS.get(provider, ("", "?"))[1])
+
+
 def render_answer(answer: Answer, answer_id: str) -> None:
     """Render the complete answer so citations survive Streamlit reruns."""
 
-    st.caption(f"Status: `{answer.status}` | Retrieval: `{answer.retrieval_mode}`")
+    used_model = answer.retrieval_mode != "lexical"  # the lexical baseline never calls a model
+    provider, model = chat_model()
+    st.caption(f"Status: `{answer.status}` | Retrieval: `{answer.retrieval_mode}` | "
+               f"Model: `{model}` on {provider.capitalize()}" if used_model else
+               f"Status: `{answer.status}` | Retrieval: `lexical` | Model: none")
     if answer.status in STATUS_NOTICE:
         show, message = STATUS_NOTICE[answer.status]
         show(message)
@@ -130,10 +147,24 @@ with st.sidebar:
     st.caption("Profile selection is impersonation for the demo, not authentication.")
     st.markdown(f"**Index last synced:** {get_service().index.last_indexed() or 'not yet'}")
     st.markdown(f"**Live GitHub source:** {get_service().live_repository or 'not configured'}")
-    st.info(
-        "A tool-using agent answers with hybrid retrieval and cites its sources. "
-        "Actions are only proposed; they run after your separate approval."
+
+    st.header("Retrieval method")
+    mode = st.radio("Search with", list(METHODS), format_func=METHODS.get, label_visibility="collapsed")
+
+    st.header("Where it runs")
+    provider, model = chat_model()
+    st.markdown(
+        f"- **Agent model:** `{model}` on **{provider.capitalize()}** (cloud). "
+        "Questions and retrieved text are sent there.\n"
+        "- **Embeddings:** `all-MiniLM-L6-v2`, local on this computer\n"
+        "- **Vector index:** Qdrant, a local folder\n"
+        "- **Lexical baseline:** no model, runs locally"
     )
+    if mode == "lexical":
+        st.warning("Baseline mode: no model, no tools, no approvals. It lists evidence and never abstains.")
+    else:
+        st.info("A tool-using agent answers and cites its sources. "
+                "Actions are only proposed; they run after your separate approval.")
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
@@ -149,7 +180,7 @@ if question := st.chat_input("Ask about projects, customers, policies, or work i
     ]
     st.session_state.messages.append({"role": "user", "content": question})
     with st.spinner("Searching permitted sources..."):
-        answer = get_service().ask(question, EMPLOYEES[employee_id], history=history)
+        answer = get_service().ask(question, EMPLOYEES[employee_id], history=history, mode=mode)
     st.session_state.messages.append(
         {"role": "assistant", "answer": answer.model_dump(mode="json"), "answer_id": uuid.uuid4().hex[:12]}
     )

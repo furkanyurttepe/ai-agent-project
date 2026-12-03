@@ -243,6 +243,23 @@
     d.getElementById("n-body").innerHTML = slide.querySelector(".notes")?.innerHTML || "<p>No notes.</p>";
     d.getElementById("n-next").textContent = next ? "Next: " + next.getAttribute("aria-label") : "Last slide";
   }
+  // Presentation timer, kept here so it survives closing and reopening the notes window.
+  let elapsedMs = 0, startedAt = null;
+  const timerMs = () => elapsedMs + (startedAt ? Date.now() - startedAt : 0);
+  function renderTimer() {
+    if (!notesWin || notesWin.closed) return;
+    const s = Math.floor(timerMs() / 1000);
+    notesWin.document.getElementById("n-timer").textContent =
+      `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    notesWin.document.getElementById("n-toggle").textContent = startedAt ? "Pause" : "Start";
+  }
+  function toggleTimer() {
+    if (startedAt) { elapsedMs = timerMs(); startedAt = null; } else { startedAt = Date.now(); }
+    renderTimer();
+  }
+  function resetTimer() { elapsedMs = 0; startedAt = startedAt ? Date.now() : null; renderTimer(); }
+  setInterval(renderTimer, 500);
+
   function openNotes() {
     if (notesWin && !notesWin.closed) { notesWin.focus(); return; }
     notesWin = window.open("", "speaker-notes", "width=760,height=680");
@@ -256,14 +273,23 @@
       code{font:.85em ui-monospace,Menlo,monospace;background:#eef3fc;padding:0 4px;border-radius:4px}
       footer{margin-top:20px;padding-top:12px;border-top:1px solid #e8ecf1;display:flex;justify-content:space-between;align-items:center}
       .nav button{font:inherit;font-size:1rem;background:#eef3fc;color:#4c6fbf;border:1px solid #d6e2f7;border-radius:8px;padding:8px 18px;margin-left:8px;cursor:pointer}
+      .timer{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+      #n-timer{font:600 1.6rem ui-monospace,Menlo,monospace;color:#3f7d5e;background:#edf7f2;border-radius:8px;padding:2px 12px;margin-right:6px}
+      .timer button{font:inherit;font-size:.85rem;background:#fff;color:#6b7684;border:1px solid #e8ecf1;border-radius:6px;padding:4px 12px;cursor:pointer}
       .nav button:hover{background:#dfe9fa}.nav button:focus-visible{outline:2px solid #4c6fbf;outline-offset:2px}</style></head>
-      <body><header><span id="n-title"></span><span id="n-count"></span></header><main id="n-body"></main>
+      <body><div class="timer"><span id="n-timer" aria-label="Elapsed time">00:00</span>
+      <button id="n-toggle">Pause</button><button id="n-reset">Reset</button></div>
+      <header><span id="n-title"></span><span id="n-count"></span></header><main id="n-body"></main>
       <footer><span id="n-next"></span><span class="nav"><button id="n-prev" aria-label="Previous slide">← Back</button>
       <button id="n-fwd" aria-label="Next slide">Next →</button></span></footer></body></html>`);
     notesWin.document.close();
     notesWin.document.addEventListener("keydown", handleKey);
     notesWin.document.getElementById("n-prev").onclick = () => show(current - 1);
     notesWin.document.getElementById("n-fwd").onclick = () => show(current + 1);
+    notesWin.document.getElementById("n-toggle").onclick = toggleTimer;
+    notesWin.document.getElementById("n-reset").onclick = resetTimer;
+    if (!startedAt && elapsedMs === 0) startedAt = Date.now();  // start on first open
+    renderTimer();
     renderNotes();
   }
 

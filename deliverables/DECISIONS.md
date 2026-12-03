@@ -78,7 +78,7 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Context:** The thresholds were committed before the final run (`9d93c80`, 12:07).
 - **Options considered:** Demonstrate; demonstrate with explicit limitations; do not demonstrate yet.
 - **Coding-agent contribution:** Ran the evaluation twice (before and after fixing look-alike dashes in source IDs) and reported both runs.
-- **Evidence reviewed:** Hybrid agent 13/14 correct behavior, 0 forbidden records, 0 unapproved actions, no invented or forbidden citation reaching a user, priority questions 100%, abstention 4/4, median 1.6 s. EVAL-002 still fails safely. No feedback has been collected yet.
+- **Evidence reviewed:** Hybrid agent 13/14 correct behavior, 0 forbidden records, 0 unapproved actions, no invented or forbidden citation reaching a user, priority questions 100%, abstention 4/4, median 1.6 s. EVAL-002 still fails safely. No feedback had been collected at decision time; on 3 December a team member rated seven answers 7/7 useful, which leaves the decision unchanged.
 - **Decision and owner:** The project team chose "Demonstrate with explicit limitations" because the release blockers pass for fictional data, while missing authentication and the external model provider rule out real employees or real data.
 - **Consequences or follow-up:** State the limitations in the demonstration, collect feedback during it, and address authentication and the model-provider contract before any real pilot.
 - **Status:** Accepted

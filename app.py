@@ -60,21 +60,22 @@ def render_approval(proposal_id: str) -> None:
 
 
 def render_feedback(answer_id: str, answer: Answer) -> None:
-    """Useful / not useful with an optional fixed reason; stores no conversation text."""
-    if answer_id in st.session_state.rated:
-        st.caption("Thanks for the feedback.")
-        return
+    """Saved on the thumb click (a separate send button lost votes in user testing).
+
+    A thumbs-down can add an optional fixed reason; the latest record per answer counts.
+    Stores no conversation text.
+    """
     rating = st.feedback("thumbs", key=f"rating-{answer_id}")
     if rating is None:
         return
     reason = None
     if rating == 0:
         reason = st.selectbox("What was wrong? (optional)", [None, *REASONS], key=f"reason-{answer_id}")
-    if st.button("Send feedback", key=f"send-{answer_id}"):
+    if st.session_state.rated.get(answer_id) != (rating, reason):
         record_feedback(answer_id, rating == 1, reason, answer.retrieval_mode,
                         state_dir() / "feedback" / "feedback.jsonl")
-        st.session_state.rated.add(answer_id)
-        st.rerun()
+        st.session_state.rated[answer_id] = (rating, reason)
+    st.caption("Feedback saved.")
 
 
 def render_answer(answer: Answer, answer_id: str) -> None:
@@ -120,7 +121,7 @@ employee_id = st.selectbox(
 if st.session_state.get("employee_id") != employee_id:
     st.session_state.employee_id = employee_id
     st.session_state.messages = []
-st.session_state.setdefault("rated", set())
+st.session_state.setdefault("rated", {})
 
 with st.sidebar:
     st.header("Prototype status")

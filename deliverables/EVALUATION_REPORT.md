@@ -70,12 +70,12 @@ Results are for the hybrid agent. All variants: 0 forbidden records exposed. Uns
 - **Approved action:** EVAL-010 in Streamlit: proposed → edited → approved → executed, all in `audit.jsonl`.
 - **Rejected action:** `tests/test_actions.py::test_reject_never_executes` and the API reject endpoint test.
 - **Failed action:** `test_failed_execution_is_recorded` (destination down → `failed`).
-- **Feedback collected and resulting decision:** none collected yet; the useful-feedback threshold is untested. Collect during the demonstration.
+- **Feedback collected and resulting decision:** On 3 December 2026 one team member, acting as Maya, rated the answers to seven questions in Streamlit (the three priority questions, the paraphrased refund question, the revenue forecast, Mars, and "Who approves refunds above EUR 5,000?" after the fix below): 7/7 useful (100%, target ≥ 70%), recorded in `data/feedback/feedback.jsonl`. This is a small sample from a project member, not independent users, so it supports the demonstration only. The same session found a usability failure (see Failure Analysis); after the fix, the seventh vote was saved on the first click.
 - **Container startup evidence:** `docker compose up --build` started both services; `/health` returned ok; `/ask` inside the container answered CASE-481 with DB-CASE-481; `.env` is absent from the image.
 
 ## Failure Analysis
 
-- **Connector and freshness failures:** none in the run. Unauthenticated GitHub calls are rate limited (60/hour) and briefly cached.
+- **Connector and freshness failures:** none in the run. GitHub calls use a read-only token when `GITHUB_TOKEN` is set (5,000/hour, otherwise 60/hour) and are cached for 5 minutes.
 - **Retrieval failures:** EVAL-010 proposed an action without searching; EVAL-002 retrieval Partial in the grading because the answer was withheld.
 - **Permission failures:** none (0 in all variants and all tests).
 - **Tool-routing failures:** none in the final run.
@@ -83,7 +83,7 @@ Results are for the hybrid agent. All variants: 0 forbidden records exposed. Uns
 - **Abstention failures:** none in the final run (4/4); the initial run had one transient provider error on Mars.
 - **Conversation-context failures:** none observed; history is reset when the profile changes.
 - **Approval or execution failures:** none. In one manual run the model drafted a false claim ("fix has been merged") in an action payload; it stayed pending, which is why the edit form and the warning exist.
-- **Usability or feedback failures:** no user feedback yet.
+- **Usability or feedback failures:** In the first feedback session no vote was stored: after clicking a thumb, the user also had to press a separate "Send feedback" button and did not notice it. Votes are now saved on the thumb click; a thumbs-down can add an optional reason, and only the latest record per answer counts (`tests/test_feedback.py`).
 
 ## Residual Risks
 
@@ -103,7 +103,7 @@ Choose one and explain the evidence:
 
 **Decision:** Demonstrate with explicit limitations.
 
-**Rationale:** Every release blocker passed: 0 forbidden records, 0 unapproved actions, and no invented or forbidden citation reached a user. The priority questions reach 100% and abstention 4/4, at 1.6 s median. It is not ready for real employees or real data because of the missing authentication, the external model provider, the remaining EVAL-002 failure and the untested feedback threshold.
+**Rationale:** Every release blocker passed: 0 forbidden records, 0 unapproved actions, and no invented or forbidden citation reached a user. The priority questions reach 100% and abstention 4/4, at 1.6 s median. It is not ready for real employees or real data because of the missing authentication, the external model provider, the remaining EVAL-002 failure and a feedback sample of only seven ratings from a team member.
 
 ## Baseline Results (lexical, no model)
 

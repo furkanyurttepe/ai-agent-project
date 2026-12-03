@@ -39,7 +39,7 @@ Use this document to prepare a concise evidence-based demonstration. Do not writ
 
 - EVAL-002 still fails: the model writes `GH-1` instead of `GH-ai-agent-project-1`, so the answer is withheld.
 - Several answers cite fewer sources than expected; citations prove the source, not every sentence.
-- No feedback has been collected yet, so the useful-rate target is untested.
+- Feedback so far: 7/7 useful from one team member acting as Maya; independent users have not rated it yet.
 - Live GitHub issues are visible to Engineering only (no role metadata on live issues).
 - The free Groq tier limits tokens per minute; evaluation runs need pauses.
 

@@ -34,6 +34,12 @@ def record_feedback(
 
 
 def load_feedback(path: Path = FEEDBACK_PATH) -> list[dict[str, object]]:
+    """One rating per answer: a later record (changed vote or added reason) replaces earlier ones."""
     if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    latest = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line:
+            record = json.loads(line)
+            latest[record["answer_id"]] = record
+    return list(latest.values())

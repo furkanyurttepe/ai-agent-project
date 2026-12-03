@@ -78,7 +78,7 @@ Results are for the hybrid agent. All variants: 0 forbidden records exposed. Uns
 - **Connector and freshness failures:** none in the run. GitHub calls use a read-only token when `GITHUB_TOKEN` is set (5,000/hour, otherwise 60/hour) and are cached for 5 minutes.
 - **Retrieval failures:** EVAL-010 proposed an action without searching; EVAL-002 retrieval Partial in the grading because the answer was withheld.
 - **Permission failures:** none (0 in all variants and all tests).
-- **Tool-routing failures:** none in the final run.
+- **Tool-routing failures:** none in the final run. In the Docker rehearsal on 3 December, "What open GitHub issues exist in the live repository?" (Leo) ended in a provider error: a search tool returned an empty list, and Groq rejects a tool message with empty content. Both search tools now return an explicit `none_found` result (`tests/test_tools.py`). The same question then answered `insufficient_evidence`, which is wrong because two live issues are open: `search_work_items` matches words, so a generic "list everything" question finds nothing, while "Which Atlas GitHub issues are still open?" returns both live and both local issues.
 - **Grounding or citation failures:** EVAL-002: the model shortens IDs to `GH-1` despite the prompt rule, so validation withholds the answer. Several answers cite fewer sources than expected (Partial). The initial run also failed on look-alike dashes (`GH‑142`), fixed in validation.
 - **Abstention failures:** none in the final run (4/4); the initial run had one transient provider error on Mars.
 - **Conversation-context failures:** none observed; history is reset when the profile changes.

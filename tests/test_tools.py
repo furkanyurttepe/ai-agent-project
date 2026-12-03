@@ -29,7 +29,7 @@ class ToolTests(unittest.TestCase):
         return next(t for t in tools if t.name == name)
 
     def ids(self, records):
-        return [r["source_id"] for r in records]
+        return [r["source_id"] for r in records] if isinstance(records, list) else []
 
     # search_company_knowledge
     def test_knowledge_normal(self):
@@ -45,7 +45,7 @@ class ToolTests(unittest.TestCase):
     def test_knowledge_empty(self):
         result = self.tool("maya", "search_company_knowledge").invoke(
             {"query": "What is the weather like on Mars?"})
-        self.assertEqual(result, [])
+        self.assertEqual(result["result"], "none_found")  # never empty: Groq rejects it
 
     def test_knowledge_failure(self):
         broken = SemanticIndex(Path(tempfile.mkdtemp()))
@@ -66,7 +66,7 @@ class ToolTests(unittest.TestCase):
 
     def test_work_items_empty(self):
         result = self.tool("leo", "search_work_items").invoke({"query": "weather Mars"})
-        self.assertEqual(result, [])
+        self.assertEqual(result["result"], "none_found")
 
     # get_support_case
     def test_support_case_normal(self):

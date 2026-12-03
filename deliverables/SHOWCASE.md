@@ -41,6 +41,7 @@ Use this document to prepare a concise evidence-based demonstration. Do not writ
 - Several answers cite fewer sources than expected; citations prove the source, not every sentence.
 - Feedback so far: 7/7 useful from one team member acting as Maya; independent users have not rated it yet.
 - Live GitHub issues are visible to Engineering only (no role metadata on live issues).
+- Work-item search matches words: ask about a topic ("Which Atlas GitHub issues are still open?"), not "list all issues".
 - The free Groq tier limits tokens per minute; evaluation runs need pauses.
 
 ## What Real Deployment Would Still Require

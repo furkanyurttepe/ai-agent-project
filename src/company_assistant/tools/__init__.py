@@ -43,37 +43,40 @@ def build_tools(
 ) -> list[BaseTool]:
     """Create the tool set for one employee; identity is fixed here, not by the model."""
 
+    # Groq rejects a tool message with empty content, so "nothing found" must be explicit.
+    no_results = {"result": "none_found", "detail": "No matching records. Say so; do not guess."}
+
     @tool
     def search_company_knowledge(query: str) -> list[dict[str, str | None]] | dict[str, str]:
         """Search the company messages, emails, documents and issues this employee may see.
 
         Combines exact-word and meaning-based search. Returns up to 4 records with
-        source IDs. An empty list means there is no evidence: say so, do not guess.
+        source IDs. "none_found" means there is no evidence: say so, do not guess.
         """
         try:
             results = (
                 hybrid_search(query, documents, employee, index) if mode == "hybrid"
                 else index.search(query, employee)
             )
-            return [brief(r.document) for r in results]
+            return [brief(r.document) for r in results] or no_results
         except Exception as error:  # the model must see a failure, never invented data
             return {"error": "search_unavailable", "detail": type(error).__name__}
 
     @tool
     def search_work_items(
         query: str, state: Literal["open", "closed", "all"] = "all"
-    ) -> list[dict[str, str | None]]:
+    ) -> list[dict[str, str | None]] | dict[str, str]:
         """Find GitHub issues (local export and live repository) this employee may see.
 
         Use for engineering work, blockers, owners and open or closed status.
-        Returns up to 8 issues with source IDs; an empty list means none were found.
+        Returns up to 8 issues with source IDs; "none_found" means none were found.
         """
         issues = [
             d
             for d in filter_permitted(documents, employee)
             if d.source_type == "github" and state in ("all", d.metadata.get("state"))
         ]
-        return [brief(r.document) for r in lexical_search(query, issues, employee, limit=8)]
+        return [brief(r.document) for r in lexical_search(query, issues, employee, limit=8)] or no_results
 
     @tool
     def get_support_case(case_id: str) -> dict[str, str]:

@@ -1,6 +1,7 @@
 """Normalize the supplied GitHub Issues export."""
 
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -60,10 +61,15 @@ LIVE_ISSUE_ROLES = ["engineering"]
 def load_live_github_issues(
     repository: str, client: httpx.Client | None = None
 ) -> list[CompanyDocument]:
-    """Read every issue of one public repository; raises httpx.HTTPError on failure."""
+    """Read every issue of one repository; raises httpx.HTTPError on failure.
+
+    Uses GITHUB_TOKEN when set (needed for private repositories), otherwise reads anonymously.
+    """
 
     if client is None:
-        with httpx.Client(timeout=10) as owned_client:
+        token = os.getenv("GITHUB_TOKEN")
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        with httpx.Client(timeout=10, headers=headers) as owned_client:
             return load_live_github_issues(repository, owned_client)
 
     repo_name = repository.split("/")[-1]

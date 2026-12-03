@@ -44,6 +44,23 @@ class LiveGithubConnectorTests(unittest.TestCase):
         self.assertEqual(documents, [])
         self.assertIn("not live", note)
 
+    def test_token_is_sent_only_when_set(self):
+        seen = []
+        real_client = httpx.Client
+
+        def recording_client(**kwargs):
+            def handler(request):
+                seen.append(request.headers.get("authorization"))
+                return httpx.Response(200, json=FAKE_ISSUES)
+            return real_client(transport=httpx.MockTransport(handler), **kwargs)
+
+        with patch.object(httpx, "Client", recording_client):
+            with patch.dict("os.environ", {"GITHUB_TOKEN": "test-token"}):
+                load_live_github_issues("o/demo")
+            with patch.dict("os.environ", {}, clear=True):
+                load_live_github_issues("o/demo")
+        self.assertEqual(seen, ["Bearer test-token", None])
+
 
 if __name__ == "__main__":
     unittest.main()

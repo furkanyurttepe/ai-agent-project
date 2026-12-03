@@ -37,7 +37,7 @@ Record meaningful product and architecture decisions, not every small edit.
 - **Evidence reviewed:** `04-connected-rag-and-agent.md` (phase 4); EVAL-011 and EVAL-012 in `cases.json`; an unauthenticated API call that returned issue #1; a deleted duplicate issue (#2) that stayed visible in the unauthenticated API for a short time because of caching.
 - **Decision and owner:** The project team made `furkanyurttepe/ai-agent-project` public and uses its issues, labelled as fictional teaching data, as the live source. No token is used: public read access is enough, so no credential needs protecting. Live IDs use (B) `GH-<repo name>-<number>`. (A) is rejected because a second live repository would collide again. This replaces the earlier matrix entry `GH-<issue number>`, which would have collided with the local export (for example, a live issue #149 versus local GH-149).
 - **Consequences or follow-up:** Unauthenticated requests are limited to 60 per hour, and responses can be briefly cached. On an API error, rate limit or timeout, the connector falls back to the local export and tells the user the data is not live. Live issues have no `allowed_roles`, so other roles are denied by default (see the access matrix). The commit author email is publicly visible in the history.
-- **Status:** Accepted
+- **Status:** Accepted; revised on 3 December 2026: to simulate a company's private repository, the connector sends a fine-grained read-only `GITHUB_TOKEN` from `.env` when it is set (higher rate limit, 5,000 requests per hour) and reads anonymously otherwise. The token gives the application access only; employee visibility is still decided by the permission filter.
 
 ### Decision: Semantic and hybrid retrieval with a local embedding model
 

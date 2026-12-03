@@ -22,7 +22,7 @@ Use this document to prepare a concise evidence-based demonstration. Do not writ
 
 - **Main components:** connectors → normalized `CompanyDocument` → Qdrant index with sync → hybrid search → employee-bound tools → one LangChain agent (Groq `gpt-oss-120b`) → answer validation → `AssistantService` shared by Streamlit and FastAPI → approval store and audit log.
 - **Where permissions are enforced:** in the Qdrant query (role filter before candidates), rechecked on every result, in each tool (support cases: Customer Success and Finance only), and in citation validation (only IDs returned by tools). Identity is fixed when the tools are built; the model never supplies it.
-- **Where credentials remain:** in the local `.env`, excluded by `.gitignore` and `.dockerignore`, passed to containers at runtime. The live GitHub source is public, so no token is used.
+- **Where credentials remain:** in the local `.env`, excluded by `.gitignore` and `.dockerignore`, passed to containers at runtime. The live GitHub source is read with a fine-grained, read-only `GITHUB_TOKEN`, as a private company repository would require; the token never decides which employee sees an issue.
 - **How source updates and deletions are handled:** each sync compares content fingerprints: new records are added, changed ones updated, deleted ones removed; `last_indexed` is shown in the sidebar; a failed sync rebuilds the index.
 - **Why one rejected alternative was not selected:** A fixed search-then-answer workflow cannot choose the support-case tool, so a case-status question would be answered from text instead of the database.
 

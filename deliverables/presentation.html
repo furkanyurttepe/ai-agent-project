@@ -45,7 +45,9 @@
   #count { color: var(--muted); font-size: .75rem; margin: 0 6px; }
   @media (max-width: 640px) { body { font-size: 17px; } h1 { font-size: 1.9rem; } h2 { font-size: 1.4rem; }
     .slide { padding: 48px 16px 80px; } }
-  @media print { .slide { display: flex !important; page-break-after: always; } nav { display: none; } }
+  @page { size: 13.333in 7.5in; margin: 0; }  /* 16:9 slides in the PDF */
+  @media print { .slide { display: flex !important; height: 7.5in; min-height: 0; page-break-after: always; }
+    .slide:last-of-type { page-break-after: auto; } nav { display: none; } }
 </style>
 </head>
 <body>

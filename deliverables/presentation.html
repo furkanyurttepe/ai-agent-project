@@ -280,7 +280,7 @@
   <div class="label gold">Try it live</div>
   <h2>Ask Polaris yourself</h2>
   <div style="display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap">
-    <a class="btn" href="http://localhost:8502" target="_blank" rel="noopener">▶ Open Polaris</a>
+    <a class="btn" href="http://localhost:8503" target="_blank" rel="noopener">▶ Open Polaris</a>
     <a class="link" href="http://localhost:8000/docs" target="_blank" rel="noopener">API docs (for developers)</a>
     <span class="muted small">Choose the profile in the left menu (sidebar), then paste a question.</span>
   </div>
@@ -300,7 +300,7 @@
   </div>
   <aside class="notes">
 <p><b>Use this slide to run the demo, or invite the audience to try.</b></p>
-<ul><li>Click <b>Open Polaris</b>. The app must already be running: <code>uv run streamlit run app.py --server.port 8502</code> (or Docker, then the port is 8503).</li>
+<ul><li>Click <b>Open Polaris</b>. The app must already be running in Docker: <code>STREAMLIT_PORT=8503 docker compose up -d</code> (opens on port 8503).</li>
 <li>Copy a question with its button, choose the profile in the sidebar, paste, press Enter.</li>
 <li>Maya's questions: Atlas date, refund threshold, CASE-481, Mars. Leo's: restricted review, injected instruction, live GitHub issues, an action awaiting approval.</li>
 <li>Nice extras: switch the <b>retrieval method</b> (Hybrid / Semantic / Lexical) and the <b>model</b> (Groq cloud vs local Ollama) in the sidebar; parameter counts are shown next to each model.</li>

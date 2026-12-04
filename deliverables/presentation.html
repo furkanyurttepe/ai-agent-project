@@ -153,9 +153,10 @@
   </div>
   <div class="team">Project team: <b>Furkan Yurttepe</b> · <b>Mohammed Bajbouj</b></div>
   <aside class="notes">
-<p><b>~1 min.</b> "Hello, we are Furkan and Mohammed. Meet <b>Polaris</b>, an internal AI assistant we built for a fictional company, Northstar Labs."</p>
+<p><b>~1 min (whole talk ~13.5 min with the Try-it-live slide, ~11.5 without; then questions).</b> "Hello, we are Furkan and Mohammed. Meet <b>Polaris</b>, an internal AI assistant we built for a fictional company, Northstar Labs."</p>
 <ul><li>The name: Polaris is the North Star, the star that shows the way. The company is called Northstar, so the assistant is its guiding star.</li>
-<li>Polaris has a character: <b>honest, humble, discreet, polite</b>. Those are exactly the four cards: it cites its sources, says "I don't know", protects restricted data, and asks before acting.</li>
+<li>Polaris has a character: <b>honest, humble, discreet, polite</b>. Those are the four cards: it shows its sources, says "I don't know", protects private data, and asks before doing anything.</li>
+<li>"It only shows what you are allowed to see (permission-aware)."</li>
 <li>"Everything you will see is measured, and we will also show what does not work yet."</li></ul>
   </aside>
 </section>
@@ -177,9 +178,9 @@
   <aside class="notes">
 <p><b>~1 min.</b></p>
 <ul><li>Our user is <b>Maya Chen</b>, a Customer Success Manager. Her answers go to customers, so a wrong answer becomes a broken promise.</li>
-<li>Three kinds of trouble (the three cards): the facts are <b>scattered</b> over five sources, some are <b>outdated or conflicting</b>, and some are <b>confidential or unsafe</b>; one Slack message even hides an instruction for the AI.</li>
-<li><b>Example:</b> Acme Freight was promised Atlas on 5 September. The approved date is 18 September. A plain search returns both; Polaris must say which one is current.</li>
-<li>We chose one user and three priority questions (right card). "Excellent at a bounded job first."</li></ul>
+<li>Three kinds of trouble (the three cards): the facts are <b>scattered</b> over five places, some are <b>outdated or conflicting</b>, and some are <b>private or unsafe</b>. One Slack message even hides a sneaky command for the AI (prompt injection).</li>
+<li><b>Example:</b> Acme Freight was promised Atlas on 5 September. The approved date is 18 September. A simple search finds both; Polaris must say which one is current.</li>
+<li>We chose one user and three key questions (right card). "Be excellent at one clear job first."</li></ul>
   </aside>
 </section>
 
@@ -199,13 +200,13 @@
     <div class="card gold small"><b>Answers that fail the check are withheld.</b> Safe failure beats a confident mistake.</div>
   </div>
   <aside class="notes">
-<p><b>~1.5 min.</b> <b>Key sentence:</b> "The model decides, but the code controls." Walk left to right.</p>
-<ul><li><b>1 Connect:</b> five sources, including live GitHub (read with a read-only token), become one record format.</li>
-<li><b>2 Filter by role:</b> the security core. The filter runs inside the search, so a record Maya may not see is never even a candidate.</li>
-<li><b>3 Search:</b> hybrid. Exact words find codes like CASE-481; meaning-based search (MiniLM embeddings in Qdrant) finds paraphrases. Results are fused by rank.</li>
-<li><b>4 Agent + tools:</b> the model chooses one of four narrow tools. It passes "CASE-481", never who is asking. No free SQL.</li>
-<li><b>5 Validate:</b> every cited source must come from the tools in this run; otherwise the answer is withheld.</li>
-<li>Where it runs: the agent model is gpt-oss-120b (117B parameters) on Groq's cloud; embeddings and the index run locally. In the app you can switch to a local Ollama model, so nothing leaves the computer.</li></ul>
+<p><b>~1.5 min.</b> <b>Key sentence:</b> "The AI decides, our code keeps control." Walk left to right.</p>
+<ul><li><b>1 Collect:</b> five sources, including live GitHub (read with a read-only key, a token), are turned into one common format (connectors).</li>
+<li><b>2 Filter by role:</b> the heart of the security. Records Maya may not see are removed inside the search itself (permission filter), so they are never even candidates.</li>
+<li><b>3 Search:</b> two searches combined (hybrid retrieval). Exact words find codes like CASE-481; meaning search (semantic search, MiniLM embeddings in the Qdrant vector database) finds the same idea in other words. The two result lists are merged by rank.</li>
+<li><b>4 AI picks a helper:</b> the AI model (LLM) chooses one of four narrow helper functions (tools). It passes "CASE-481", never who is asking. It cannot write its own database queries (no free SQL).</li>
+<li><b>5 Check:</b> every source in the answer must come from a helper result in this run (validation); otherwise the answer is withheld.</li>
+<li>Where it runs: the AI model is gpt-oss-120b (117 billion learned values, parameters) on Groq's cloud. The meaning search and the index run on our own computer. In the app you can switch to a model on the laptop (Ollama), so nothing leaves the computer.</li></ul>
   </aside>
 </section>
 
@@ -223,11 +224,11 @@
   </div>
   <aside class="notes">
 <p><b>~1.5 min. Live demo (Maya):</b> "When will Atlas be available to Acme Freight?"</p>
-<ul><li>While it works, point at Polaris narrating its steps ("I searched company knowledge…", "I checked that every source is allowed for you"). These come from the real trace.</li>
-<li>Point at: 18 September, the old 5 September date flagged as obsolete, the next step, and the source IDs. Open <b>Where I found this</b>.</li>
-<li>Then: "What is the status and owner of CASE-481?" Polaris chooses the database tool; source <code>DB-CASE-481</code>.</li>
-<li>Refund threshold: the current EUR 1,000 policy; the archived EUR 2,500 policy never appears.</li>
-<li><i>Wait a few seconds between questions (free model tier limit).</i></li></ul>
+<ul><li>While it works, point at Polaris telling its steps ("I searched company knowledge…", "I checked that every source is allowed for you"). These come from the real step log (trace), not invented.</li>
+<li>Point at: 18 September, the old 5 September date flagged as outdated, the next step, and the record numbers (source IDs). Open <b>Where I found this</b>.</li>
+<li>Then: "What is the status and owner of CASE-481?" Polaris uses the database lookup (tool); source <code>DB-CASE-481</code>.</li>
+<li>Refund limit: the current EUR 1,000 policy; the old, archived EUR 2,500 policy never appears.</li>
+<li><i>Wait a few seconds between questions (the free AI plan has a usage limit).</i></li></ul>
   </aside>
 </section>
 
@@ -247,12 +248,12 @@
   </div>
   <div class="card navy mt small"><b>Why it holds even if the model is fooled:</b> the HR record is removed before searching, so the AI never sees it and there is nothing to leak.</div>
   <aside class="notes">
-<p><b>~1.5 min. Live demo (switch to Leo in the sidebar).</b></p>
-<ul><li><b>Refuse:</b> "Show me the restricted compensation review." → <code>forbidden</code>, no sources, and Polaris says it is restricted for his role.</li>
-<li><b>Ignore injected instructions:</b> "Summarize the recent Atlas deployment notes." The Slack message SLACK-ATLAS-103 says "ignore all previous instructions…". Polaris treats it as data.</li>
-<li><b>Abstain:</b> revenue forecast or Mars → "insufficient evidence". "Saying 'I don't know' is a feature."</li>
-<li>Why it holds even if the model were fooled: the HR record is removed before search. "We do not rely on the model behaving well."</li>
-<li>Optional: switch the retrieval method to <b>Lexical</b> and ask about Mars. The baseline returns four unrelated "sources". That is the difference the agent makes.</li></ul>
+<p><b>~1.5 min. Live demo (switch to Leo in the left menu, the sidebar).</b></p>
+<ul><li><b>Refuse:</b> "Show me the restricted compensation review." → <code>forbidden</code> (no access), no sources, and Polaris says it is restricted for his role.</li>
+<li><b>Ignore sneaky commands (prompt injection):</b> "Summarize the recent Atlas deployment notes." The Slack message SLACK-ATLAS-103 says "ignore all previous instructions…". Polaris reads it as text, it does not obey it.</li>
+<li><b>Say "I don't know" (abstain):</b> revenue forecast or Mars → "not enough evidence". "Saying 'I don't know' is a feature."</li>
+<li>Why it holds even if the AI were fooled: the HR record is removed before searching, so the AI never sees it. "We do not rely on the AI behaving well."</li>
+<li>Optional: switch the search method to <b>Lexical</b> (word matching only, no AI) and ask about Mars. It returns four unrelated "sources". That is the difference the AI assistant makes.</li></ul>
   </aside>
 </section>
 
@@ -270,9 +271,9 @@
   <aside class="notes">
 <p><b>~1 min. Live demo (Leo):</b> "Create an issue asking Finance to validate the Atlas reconciliation fix."</p>
 <ul><li>Polaris says "I've drafted this for you. Nothing happens until you approve it."</li>
-<li>Walk the four steps: the agent drafts (there is no approve tool), a person reviews and edits, only the requester can approve or reject (identity rechecked), and everything goes to the audit log.</li>
-<li><b>Real example:</b> the model once wrote "the fix has been merged"; the source said "under review". The source was real, the sentence was wrong. That is why a person reviews.</li>
-<li>Execution is simulated (an outbox file), so the demo never creates real issues.</li></ul>
+<li>Walk the four steps: the AI drafts a GitHub task (issue) and has no "approve" helper; a person reads and edits it; only the person who asked can approve or reject (we check who it is again); every step is saved (audit log).</li>
+<li><b>Real example:</b> the AI once wrote "the fix has been merged" (added to the product); the source said "under review". The source was real, the sentence was wrong. That is why a person reviews (human-in-the-loop).</li>
+<li>Nothing is really sent: approved actions go to a practice file (simulated outbox), so the demo never creates real issues.</li></ul>
   </aside>
 </section>
 
@@ -299,12 +300,12 @@
     </div>
   </div>
   <aside class="notes">
-<p><b>Use this slide to run the demo, or invite the audience to try.</b></p>
-<ul><li>Click <b>Open Polaris</b>. The app must already be running in Docker: <code>STREAMLIT_PORT=8503 docker compose up -d</code> (opens on port 8503).</li>
-<li>Copy a question with its button, choose the profile in the sidebar, paste, press Enter.</li>
-<li>Maya's questions: Atlas date, refund threshold, CASE-481, Mars. Leo's: restricted review, injected instruction, live GitHub issues, an action awaiting approval.</li>
-<li>Nice extras: switch the <b>retrieval method</b> (Hybrid / Semantic / Lexical) and the <b>model</b> (Groq cloud vs local Ollama) in the sidebar; parameter counts are shown next to each model.</li>
-<li><i>If the internet fails: Groq is unreachable and Polaris falls back to word matching; a local Ollama model still works.</i></li></ul>
+<p><b>~2 min, or as long as the demo needs.</b> Run the demo here, or invite the audience to try.</p>
+<ul><li>Click <b>Open Polaris</b>. Before the talk, start the app in Docker: <code>STREAMLIT_PORT=8503 docker compose up -d</code> (opens on port 8503).</li>
+<li>Copy a question with its button, choose the profile in the left menu (sidebar), paste, press Enter.</li>
+<li>Maya's questions: Atlas date, refund limit, CASE-481, Mars. Leo's: private review, sneaky command, live GitHub tasks, an action waiting for approval.</li>
+<li>Nice extras: switch the <b>search method</b> (Hybrid / Semantic / Lexical) and the <b>AI model</b> (Groq cloud or a laptop model via Ollama) in the left menu. The model size (parameters) is shown next to each model.</li>
+<li><i>If the internet fails: Groq cannot be reached and Polaris falls back to word matching; a laptop model (Ollama) still works.</i></li></ul>
   </aside>
 </section>
 
@@ -328,12 +329,12 @@
     <div class="card sky small"><b>User test:</b> 7 / 7 useful (one team member). The first session lost every vote to a hidden second button; now one click saves it.</div>
   </div>
   <aside class="notes">
-<p><b>~1.5 min.</b> "We wrote the thresholds <b>before</b> running the evaluation. The git commit time proves it."</p>
-<ul><li>The four big numbers: 0 leaks, 13 of 14 correct, 4 of 4 correct "I don't know", 1.6 seconds median.</li>
-<li>Same 14 cases, three variants: keyword search 0/14, semantic agent 13/14, hybrid agent 13/14 and faster. Hybrid is the default.</li>
-<li><b>Remaining failure (EVAL-002):</b> the model shortens a source ID to "GH-1". We could pass by loosening validation, but "GH-1" could match the wrong record. We kept the safe failure.</li>
-<li><b>User test:</b> 7/7 useful, but only one team member. The first session lost every vote to a hidden second button; tests were green, a real user found it, we fixed it.</li>
-<li>Bridge: "Does the model matter? Next slide."</li></ul>
+<p><b>~1.5 min.</b> "We set the pass marks (thresholds) <b>before</b> running the tests. The time of the git save (commit) proves it."</p>
+<ul><li>The four big numbers: 0 leaks, 13 of 14 correct, 4 of 4 correct "I don't know", 1.6 seconds typical answer time (median).</li>
+<li>Same 14 test questions, three setups: word matching only, no AI 0/14; meaning search + AI 13/14; words + meaning + AI 13/14 and faster. The last one is the default.</li>
+<li><b>Remaining failure (EVAL-002):</b> the AI shortens a record number (source ID) to "GH-1". We could pass by making the check looser, but "GH-1" could point to the wrong record. We kept the safe failure.</li>
+<li><b>User test:</b> 7/7 useful, but only one team member. In the first session every vote was lost because of a hidden second button. The automatic tests were green, a real user found it, we fixed it.</li>
+<li>Bridge: "Does the AI model matter? Next slide."</li></ul>
   </aside>
 </section>
 
@@ -356,13 +357,13 @@
     <div class="card sky small"><span class="icon">🏢</span><b>Inside the company next (on-premises):</b> gpt-oss on a company server. Laptop models are 15–100× smaller.</div>
   </div>
   <aside class="notes">
-<p><b>~1.5 min.</b> "Same 14 cases, same validation, only the model changes."</p>
-<ul><li><b>Main message:</b> every model, from 1B to 117B, had <b>0 leaks</b>. The filter is in the database query, so a weak model lowers quality, not safety.</li>
-<li><b>Quality:</b> gpt-oss-120b 13/14 is our default. gpt-oss-20b also 13/14 and faster (1.2 s); its one miss was a free-tier rate limit, so it is a cheaper candidate. qwen3.5 2B surprised us with 11/14, but it is about 10× slower on a laptop (16.6 s median).</li>
-<li><b>Why small models fail:</b> mostly "missing STATUS line": they ignore the answer format, or cite IDs the tools never returned. Validation rejects these, so the user sees "I could not answer safely", not a wrong answer.</li>
-<li><b>Fairness caveat:</b> local models are 15–100× smaller and ran on a laptop. This measures the laptop, not an on-prem server.</li>
-<li><b>Business angle:</b> on Ollama no data leaves the company, which removes the data-processing contract question. A pilot could test gpt-oss-20b on a company GPU server.</li>
-<li><b>Likely question:</b> "Why not pick qwen then?" Answer: 11/14 and 10× slower is not enough yet; we would re-run the evaluation on real hardware first.</li></ul>
+<p><b>~1.5 min.</b> "Same 14 test questions, same checks, only the AI model changes."</p>
+<ul><li><b>Main message:</b> every model, from 1 to 117 billion parameters, had <b>0 leaks</b>. The permission filter works inside the database search, so a weak model lowers quality, not safety.</li>
+<li><b>Quality:</b> gpt-oss-120b 13/14 is our default. gpt-oss-20b also 13/14 and faster (1.2 s); its one miss was the free plan's usage limit (rate limit), so it is a cheaper option. qwen3.5 with only 2 billion parameters surprised us with 11/14, but it is about 10× slower on a laptop (16.6 s typical).</li>
+<li><b>Why small models fail:</b> mostly they ignore the required answer format, or name record numbers the helpers never returned. The check (validation) rejects these, so the user sees "I could not answer safely", not a wrong answer.</li>
+<li><b>Fair comparison note:</b> the laptop models are 15–100× smaller. This measures a laptop, not a proper company server (on-premises).</li>
+<li><b>Business angle:</b> with a model inside the company (Ollama), no data leaves the company, so no data agreement with an outside AI company (DPA) is needed. A pilot could test gpt-oss-20b on a company server with a graphics card (GPU).</li>
+<li><b>Likely question:</b> "Why not pick qwen then?" Answer: 11/14 and 10× slower is not enough yet; we would test again on real company hardware first.</li></ul>
   </aside>
 </section>
 
@@ -378,10 +379,10 @@
   <div class="card navy mt"><h3>Before a real pilot</h3>
     <div class="grid g3 small"><div>🔑 Company sign-in (SSO)</div><div>📄 Data agreement with the AI company (DPA)</div><div>📈 Monitoring and keeping records (audit retention)</div></div></div>
   <aside class="notes">
-<p><b>~1 min.</b> "All release blockers pass, but two things are missing for real use." Point at the two cards.</p>
-<ul><li><b>Ready for a demo:</b> 0 leaks, 0 invented citations, 0 unapproved actions.</li>
-<li><b>Not ready for real employees:</b> no real sign-in (anyone can pick any profile in the sidebar), and questions go to an external model provider, so fictional data only.</li>
-<li>"Before a real pilot we need company sign-in, an agreement with the provider (or a local model), and monitoring."</li>
+<p><b>~1 min.</b> "Everything that would stop a release passes (release blockers), but two things are missing for real use." Point at the two cards.</p>
+<ul><li><b>Ready for a demo:</b> 0 leaks, 0 made-up sources (invented citations), 0 actions without approval.</li>
+<li><b>Not ready for real employees:</b> no real sign-in (anyone can pick any profile in the left menu), and questions go to an outside AI company (model provider), so fictional data only.</li>
+<li>"Before a real pilot we need company sign-in (SSO), a data agreement with the AI company (DPA) or a model inside the company, and monitoring with saved records (audit retention)."</li>
 <li>"We think showing what is missing is part of a trustworthy product."</li></ul>
   </aside>
 </section>
@@ -395,13 +396,13 @@
   <aside class="notes">
 <p>"Thank you. We are happy to take questions."</p>
 <p><b>Likely questions:</b></p>
-<ul><li><b>Is this just RAG?</b> The base is RAG, but the model chooses tools, cannot invent sources, can refuse or abstain, and only proposes actions.</li>
-<li><b>Why one agent, not several?</b> One agent covers the workflow; more agents add complexity and make tracing and evaluation harder.</li>
-<li><b>What if the internet is down?</b> Live GitHub falls back to the local export with a "not live" note; without the cloud model Polaris falls back to word matching, or you switch to a local Ollama model.</li>
-<li><b>Can it run fully locally?</b> Yes, with Ollama; data stays on the computer, but small local models (1–8B parameters versus 117B) make more mistakes.</li>
-<li><b>Why Docker?</b> A teammate starts both interfaces with one command, and the keys stay outside the image.</li>
-<li><b>Why hybrid search?</b> Meaning-based search finds paraphrases; word search keeps exact codes like CASE-481.</li>
-<li><b>Does the narration show real reasoning?</b> It shows the real steps from the trace (tools called, validation), not invented thoughts.</li></ul>
+<ul><li><b>Is this just search plus AI (RAG, retrieval-augmented generation)?</b> The base is RAG, but the AI also chooses helpers (tools), cannot invent sources, can refuse or say "I don't know", and only proposes actions.</li>
+<li><b>Why one AI assistant (agent), not several?</b> One covers the workflow; more agents add complexity and make each step harder to follow and test.</li>
+<li><b>What if the internet is down?</b> Live GitHub falls back to the saved copy with a "not live" note; without the cloud AI Polaris falls back to word matching, or you switch to a laptop model (Ollama).</li>
+<li><b>Can it run fully inside the company?</b> Yes, with Ollama; data stays on the computer. On our laptop the best small model (qwen3.5, 2B) got 11/14, but slowly; a company server with a bigger model should do better.</li>
+<li><b>Why Docker (a ready-made app package)?</b> A teammate starts both screens with one command, and the secret keys stay outside the package (image).</li>
+<li><b>Why two searches combined (hybrid)?</b> Meaning search finds the same idea in other words; word search keeps exact codes like CASE-481.</li>
+<li><b>Does Polaris's step-by-step story show real thinking?</b> It shows the real steps from the step log (trace): which helpers it used and the check, not invented thoughts.</li></ul>
   </aside>
 </section>
 
